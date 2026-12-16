@@ -4,14 +4,16 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../theme.dart';
 
 export 'package:phosphoricons_flutter/phosphoricons_flutter.dart'
-    show PhosphorIconsDuotone, PhosphorDuotoneIconData;
+    show PhosphorIconsDuotone, PhosphorIconsBold, PhosphorDuotoneIconData;
 
 /// Shared building blocks for the redesign: icons, big tiles and buttons.
 ///
 /// Every icon in the app is a Phosphor duotone icon drawn through [KIcon],
 /// so size and colour stay consistent. Use only the `PhosphorIconsDuotone.*`
 /// constants — they are `const`, which keeps release-build icon
-/// tree-shaking working. (Package: phosphoricons_flutter; the original
+/// tree-shaking working. Exception: tiny symbols with no shape to fill
+/// (plus, minus, caret arrows) use `PhosphorIconsBold.*`, because their
+/// duotone fill draws an odd square behind them. (Package: phosphoricons_flutter; the original
 /// phosphor_flutter no longer compiles on current Flutter.)
 class KIcon extends StatelessWidget {
   /// A `PhosphorIconsDuotone.*` constant, or any plain [IconData].

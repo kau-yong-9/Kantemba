@@ -395,7 +395,7 @@ class _ChartsBodyState extends State<ChartsBody> {
             physics: const NeverScrollableScrollPhysics(),
             crossAxisSpacing: 12,
             mainAxisSpacing: 12,
-            childAspectRatio: 1.9,
+            childAspectRatio: 1.4,
             children: [
               StatCard(icon: Icons.inventory_2_outlined, iconColor: KColors.greenBright, value: '${agg.totalUnitsSold}', label: 'Items sold'),
               StatCard(icon: Icons.receipt_long, iconColor: KColors.blue, value: '${agg.salesCount}', label: 'Transactions'),

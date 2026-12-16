@@ -165,7 +165,7 @@ The old dark-theme names (`bg`, `card`, `green`, `greenBright`, `red`, `blue`, `
 
 **Type**: Bricolage Grotesque, bundled as TTFs in `assets/fonts/` (Regular 400 → ExtraBold 800; OFL licence alongside) — no `google_fonts` package, the app must work offline. Body 16sp, button labels 18sp extra-bold, screen questions 24sp (`KText.title`), big figures 40sp (`KText.hero`). Tabular figures app-wide so amounts line up. Do not clamp the system font scale.
 
-**Icons**: Phosphor duotone via the `phosphoricons_flutter` package (the original `phosphor_flutter` 2.1.0 no longer compiles since Flutter made `IconData` a final class), always drawn through `KIcon` in `lib/widgets/kit.dart` using only the `const` `PhosphorIconsDuotone.*` constants (keeps release icon tree-shaking working). Default size 26, colour `icon` green, 25% duotone fill. Icon-only buttons always carry a tooltip so TalkBack can name them. Material icons are being removed screen by screen.
+**Icons**: Phosphor duotone via the `phosphoricons_flutter` package (the original `phosphor_flutter` 2.1.0 no longer compiles since Flutter made `IconData` a final class), always drawn through `KIcon` in `lib/widgets/kit.dart` using only the `const` `PhosphorIconsDuotone.*` constants (keeps release icon tree-shaking working). Tiny symbols with no shape to fill (plus, minus, caret arrows) use `PhosphorIconsBold.*` instead — their duotone fill draws an odd square. Default size 26, colour `icon` green, 25% duotone fill. Icon-only buttons always carry a tooltip so TalkBack can name them. Material icons are being removed screen by screen.
 
 **Buttons and targets**: primary buttons 56dp tall, 16dp radius; text buttons at least 48dp; tap targets padded. One gold button per screen.
 

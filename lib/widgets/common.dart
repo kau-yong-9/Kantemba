@@ -40,7 +40,7 @@ class StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 128,
+      width: 140,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(color: KColors.card, borderRadius: BorderRadius.circular(12)),
       child: Column(
@@ -105,7 +105,7 @@ class QuantityStepper extends StatelessWidget {
           IconButton(
             visualDensity: VisualDensity.compact,
             tooltip: 'One less',
-            icon: const KIcon(PhosphorIconsDuotone.minus, size: 22),
+            icon: const KIcon(PhosphorIconsBold.minus, size: 22),
             onPressed: value > min ? () => onChanged(value - 1) : null,
           ),
           GestureDetector(
@@ -149,7 +149,7 @@ class QuantityStepper extends StatelessWidget {
           IconButton(
             visualDensity: VisualDensity.compact,
             tooltip: 'One more',
-            icon: const KIcon(PhosphorIconsDuotone.plus, size: 22),
+            icon: const KIcon(PhosphorIconsBold.plus, size: 22),
             onPressed: () => onChanged(value + 1),
           ),
         ],

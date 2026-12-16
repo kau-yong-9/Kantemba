@@ -96,9 +96,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   Row(
                     children: [
-                      IconButton(tooltip: 'One less', icon: const KIcon(PhosphorIconsDuotone.minus), onPressed: () => _setThreshold(b.lowStockThresholdDefault - 1)),
+                      IconButton(tooltip: 'One less', icon: const KIcon(PhosphorIconsBold.minus), onPressed: () => _setThreshold(b.lowStockThresholdDefault - 1)),
                       Text('${b.lowStockThresholdDefault}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-                      IconButton(tooltip: 'One more', icon: const KIcon(PhosphorIconsDuotone.plus), onPressed: () => _setThreshold(b.lowStockThresholdDefault + 1)),
+                      IconButton(tooltip: 'One more', icon: const KIcon(PhosphorIconsBold.plus), onPressed: () => _setThreshold(b.lowStockThresholdDefault + 1)),
                     ],
                   ),
                 ],
@@ -162,7 +162,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return ListTile(
       leading: KIcon(icon, size: 24, color: iconColor),
       title: Text(label, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: labelColor)),
-      trailing: const KIcon(PhosphorIconsDuotone.caretRight, color: KColors.muted, size: 20),
+      trailing: const KIcon(PhosphorIconsBold.caretRight, color: KColors.muted, size: 20),
       onTap: onTap,
     );
   }

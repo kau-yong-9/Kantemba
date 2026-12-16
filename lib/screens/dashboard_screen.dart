@@ -92,7 +92,7 @@ class DashboardBodyState extends State<DashboardBody> {
         padding: const EdgeInsets.only(bottom: 100, top: 8),
         children: [
           SizedBox(
-            height: 110,
+            height: 140,
             child: ListView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
