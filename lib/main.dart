@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'app_log.dart';
 import 'theme.dart';
-import 'screens/app_shell.dart';
+import 'screens/home_screen.dart';
 
 void main() {
   runZonedGuarded(() {
@@ -33,7 +33,7 @@ class KantembaApp extends StatelessWidget {
       title: 'Kantemba',
       debugShowCheckedModeBanner: false,
       theme: buildKantembaTheme(),
-      home: const AppShell(),
+      home: const HomeScreen(),
     );
   }
 }

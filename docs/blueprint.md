@@ -141,7 +141,7 @@ Dashboard (home)
 
 ## 7. Design system
 
-> **Redesign in progress (Dec 2026).** The app is moving to a light "Market green and gold" look with big, plain-language task tiles for traders who are not tech-savvy. Built step by step: 1) theme, font, icons ✅ · 2) Home + Sell · 3) Buy stock + Spent money · 4) Who owes me · 5) Money in and out · 6) My stock · 7) First-time setup · 8) How's business. The interaction patterns further below describe the *old* screens and are replaced as each step lands.
+> **Redesign in progress (Dec 2026).** The app is moving to a light "Market green and gold" look with big, plain-language task tiles for traders who are not tech-savvy. Built step by step: 1) theme, font, icons ✅ · 2) Home + Sell ✅ · 3) Buy stock + Spent money · 4) Who owes me · 5) Money in and out · 6) My stock · 7) First-time setup · 8) How's business. The interaction patterns further below describe the *old* screens and are replaced as each step lands.
 
 **Color tokens** (`lib/theme.dart` → `KColors`)
 | Token | Hex | Use |
@@ -169,15 +169,25 @@ The old dark-theme names (`bg`, `card`, `green`, `greenBright`, `red`, `blue`, `
 
 **Buttons and targets**: primary buttons 56dp tall, 16dp radius; text buttons at least 48dp; tap targets padded. One gold button per screen.
 
-**Interaction pattern (New Sale)**:
-- Opens directly into a simulated/real camera view — scanning is the primary action, not something tapped into.
-- A targeting frame (corner brackets, sized for a barcode's proportions) plus a moving scan line signal the camera is actively searching.
-- On successful scan, the item auto-adds to the cart immediately — no per-scan confirm modal. Speed for continuous scanning was prioritized over a hard stop on every item; misreads are caught via a toast with an **Undo** action, or by glancing at the running cart.
-- "Search instead" is a small, secondary link (not a competing button) for non-barcoded items or when a scan isn't cooperating. Manually-searched items are added identically to scanned ones — same toast, same cart row, same qty controls — so the mental model doesn't change based on how an item entered the cart.
-- Quantity: default 1 on add → `+` / `−` steppers for quick adjustment → tap-to-type for manual/bulk entry. The tappable number has a dashed underline at rest and a solid green underline while being edited, so it reads as editable rather than a static label — this convention is used everywhere quantity appears in the app.
-- Payment method is chip-selected (Cash / Airtel Money / MTN MoMo) **before** the amount fields, since it determines what's shown next: Cash reveals amount-received and change; mobile money hides both entirely and shows a short "paid in full — no change to calculate" note, since no physical cash changes hands.
-- **Unrecognized barcode**: if a scan matches nothing in Inventory, instead of an error a **"New item"** bottom sheet opens with the barcode pre-filled — name, sell price, and quantity received. Confirming saves it to Inventory and adds it to the current cart in the same motion, no separate trip to the Inventory screen. This same sheet (via the identical mechanism) is how a shop owner populates their entire stock list on day one — scan-and-create is both the onboarding flow and the ongoing new-item flow.
-- **Frequents**: a shortcut section sits directly below the Confirm button, reached by scrolling — not a toggle or a hidden link. It lists the top 10 items by `usage_count`, each row showing name, a qty stepper, and a **Log** button that adds it to the cart immediately (qty resets to 1 after). This exists specifically for shops with many non-barcoded items sold repeatedly (e.g. a bakery's scones, cream pies, cupcakes) where searching by name every time would be tedious. List has a capped visible height (~4–5 rows) with internal scroll so it never pushes the cart or Confirm button off-screen. Camera-first behavior is unaffected — Frequents is entirely below the fold until scrolled to.
+**Money format**: `fmtZMW` shows whole amounts as `K1,250` and amounts with ngwee as `K2.50` (it used to round everything to whole kwacha, which showed a K2.50 egg as K3).
+
+**Shared building blocks** (`lib/widgets/kit.dart`): `KIcon`, `KTile` (big labelled tile; gold when it is the screen's main action), `KCountBadge`, `KPrimaryButton` (full-width gold, 60dp), `KBottomBar` (pins the main button above the system bar), `kConfirm` (plain-words confirm dialog with named buttons, red for destructive).
+
+**Interaction pattern (Home)** — replaces the Dashboard, the bottom tabs, the New Sale button and the notification bell:
+- Green header: shop name, a Settings gear, and **"Sold today"** as a big figure (credit sales included). Light status-bar icons on the green.
+- A **"N items running low"** banner (white, gold border) appears only when something is at or below its low-stock level; tapping it opens My stock.
+- Task tiles: **Sell** is the largest and the only gold one ("Someone is buying"), then **Buy stock**, **Spent money**, **Who owes me** (shows "K… owed" when anyone owes), **My stock**. Below them two plain rows: **Money in and out** and **How's business**.
+- Pull down to refresh; Home also refreshes whenever you come back to it.
+- Until their own steps land, Buy stock / Spent money / Who owes me / My stock / Money in and out / How's business open the old screens inside a plain app bar.
+
+**Interaction pattern (Sell)** — one screen, four steps, replaces New Sale and the separate New Credit Sale screen (the old one is still reachable inside the old Creditors screen until step 4 replaces it):
+1. **"What are they buying?"** — big tiles of the usual items (most-sold first by `usage_count`, then the rest by name, up to 12). Each tap adds one; a count badge and green outline show what is in the basket, and a minus button takes one off. "Find another item" searches by name or barcode; the barcode icon opens the scanner; an unknown barcode or a name that finds nothing offers **Add a new item** (same new-item sheet as before), which also adds it to the basket. The basket line ("3 things in the basket · See all") and the gold **Next · K75** button are pinned at the bottom so the tiles never move while someone taps quickly. See all opens a sheet with + / − per line.
+2. **"How did they pay?"** — Cash · Airtel Money · MTN MoMo · Pay later. Mobile money saves straight away (paid in full, no change). Pay later opens **"Who will pay later?"**: search people who already owe you (biggest balance first) or **Add someone new** (name, phone optional); choosing a person saves a credit sale on their tab. A tab that was paid off or forgiven reopens when they take new credit.
+3. **"They gave you"** (cash only) — **Exact amount**, then the four smallest likely notes above the total (the total rounded up to the next K5, K10, K20, K50, K100…, e.g. K75 → K80, K100, K200, K500), then **Other amount** (must be at least the total).
+4. **"Sale saved"** — a huge **"Give change K25"** (or "No change to give", "Paid with Airtel Money", or "Bwalya now owes you K155"), the items sold, then **Next customer** (gold), **Back to home**, and a red **Undo this sale**.
+- **Undo** asks first ("Undo this sale?" · "Give them back their K75." · **Undo sale** / **Keep the sale**), then puts the stock back, takes back the usage count, takes the amount off the customer's tab for a pay-later sale, and deletes the sale (`DatabaseHelper.deleteSale`).
+- Back (app bar or Android back) steps back one step; leaving with something in the basket asks "Stop this sale?" first. Nothing is saved until a payment is chosen.
+- Selling more than the recorded stock is allowed (stock can go below zero) — shops often sell before recording a delivery.
 
 **Interaction pattern (Cash Book)**:
 - Laid out as a true accounting ledger, not a generic transaction list: dedicated **Date** column (date + timestamp per row, since a shop can log several transactions in the same day), **Details**, **Dr**, **Cr**, and a running **Balance** column — modeled directly on a real institutional cash book/statement layout.

@@ -41,7 +41,7 @@ class _CreditorDetailScreenState extends State<CreditorDetailScreen> {
     final c = _creditor!;
     final amount = await showAmountChoiceSheet(
       context,
-      title: 'Log payment',
+      title: 'They paid',
       remainingBalance: c.amountOwed,
       confirmLabel: 'Confirm payment',
       confirmColor: KColors.green,
@@ -108,7 +108,7 @@ class _CreditorDetailScreenState extends State<CreditorDetailScreen> {
                     style: ElevatedButton.styleFrom(backgroundColor: KColors.green),
                     onPressed: _logPayment,
                     icon: const Icon(Icons.payments, color: Colors.white, size: 18),
-                    label: const Text('Log Payment', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                    label: const Text('They paid', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
                   ),
                 ),
                 const SizedBox(width: 10),

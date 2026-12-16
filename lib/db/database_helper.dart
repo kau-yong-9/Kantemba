@@ -257,6 +257,18 @@ class DatabaseHelper {
     return rows.map((m) => Item.fromMap(m)).toList();
   }
 
+  /// Items for the Sell screen's big tiles: most-sold first, then the
+  /// rest by name, so a new shop still sees its stock.
+  Future<List<Item>> getSellTileItems({int limit = 12}) async {
+    final db = await database;
+    final rows = await db.query(
+      'items',
+      orderBy: 'usage_count DESC, name COLLATE NOCASE ASC',
+      limit: limit,
+    );
+    return rows.map((m) => Item.fromMap(m)).toList();
+  }
+
   Future<List<Item>> getLowStockItems() async {
     final db = await database;
     final rows = await db.rawQuery(
@@ -322,15 +334,59 @@ class DatabaseHelper {
       if (paymentMethod == PaymentMethod.credit && creditorId != null) {
         final rows = await txn.query('creditors', where: 'id = ?', whereArgs: [creditorId]);
         final creditor = Creditor.fromMap(rows.first);
+        // A new debt reopens a tab that was settled or forgiven, so it
+        // counts again in "Who owes me" and the total owed.
+        final reopened = creditor.status == CreditorStatus.paid || creditor.status == CreditorStatus.writtenOff;
         await txn.update(
           'creditors',
-          {'amount_owed': creditor.amountOwed + total},
+          {
+            'amount_owed': creditor.amountOwed + total,
+            if (reopened) 'status': creditorStatusToStr(CreditorStatus.open),
+          },
           where: 'id = ?',
           whereArgs: [creditorId],
         );
       }
     });
     return saleId;
+  }
+
+  /// Undoes a saved sale: puts the stock back, takes back the usage count
+  /// it added, and — for a pay-later sale — takes the amount off the
+  /// customer's tab. The sale and its lines are then deleted.
+  Future<void> deleteSale(int saleId) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      final saleRows = await txn.query('sales', where: 'id = ?', whereArgs: [saleId]);
+      if (saleRows.isEmpty) return;
+      final sale = Sale.fromMap(saleRows.first);
+
+      final lineRows = await txn.query('sale_line_items', where: 'sale_id = ?', whereArgs: [saleId]);
+      for (final m in lineRows) {
+        final line = SaleLineItem.fromMap(m);
+        await txn.rawUpdate(
+          'UPDATE items SET stock_qty = stock_qty + ?, usage_count = MAX(usage_count - 1, 0) WHERE id = ?',
+          [line.quantity, line.itemId],
+        );
+      }
+
+      if (sale.isCredit && sale.creditorId != null) {
+        final rows = await txn.query('creditors', where: 'id = ?', whereArgs: [sale.creditorId]);
+        if (rows.isNotEmpty) {
+          final creditor = Creditor.fromMap(rows.first);
+          final newBalance = (creditor.amountOwed - sale.totalAmount).clamp(0, double.infinity).toDouble();
+          await txn.update(
+            'creditors',
+            {'amount_owed': newBalance},
+            where: 'id = ?',
+            whereArgs: [sale.creditorId],
+          );
+        }
+      }
+
+      await txn.delete('sale_line_items', where: 'sale_id = ?', whereArgs: [saleId]);
+      await txn.delete('sales', where: 'id = ?', whereArgs: [saleId]);
+    });
   }
 
   // ==================== PURCHASES ====================

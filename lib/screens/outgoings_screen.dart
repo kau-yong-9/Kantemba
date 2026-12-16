@@ -273,8 +273,9 @@ class _PurchasesTabState extends State<_PurchasesTab> {
           if (_frequents.isNotEmpty) ...[
             const Text('Frequents', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
             const SizedBox(height: 8),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 260),
+            // No height cap: the cap overflowed with the taller font and the
+            // list inside can't scroll. (Screen is replaced in redesign step 3.)
+            SizedBox(
               child: ZebraCard(
                 children: _frequents
                     .map((i) => Padding(
@@ -295,7 +296,7 @@ class _PurchasesTabState extends State<_PurchasesTab> {
                                 child: ElevatedButton(
                                   style: ElevatedButton.styleFrom(backgroundColor: KColors.blue, padding: const EdgeInsets.symmetric(horizontal: 14)),
                                   onPressed: () => _promptQtyAndCost(i),
-                                  child: const Text('Log', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                                  child: const Text('Add', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
                                 ),
                               ),
                             ],
@@ -382,7 +383,7 @@ class _ExpensesTabState extends State<_ExpensesTab> {
             child: ElevatedButton(
               style: ElevatedButton.styleFrom(backgroundColor: KColors.red),
               onPressed: _confirm,
-              child: const Text('Log expense', style: TextStyle(fontWeight: FontWeight.w800, color: Colors.white)),
+              child: const Text('Save', style: TextStyle(fontWeight: FontWeight.w800, color: Colors.white)),
             ),
           ),
         ],

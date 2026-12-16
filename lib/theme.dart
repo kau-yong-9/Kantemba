@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Design tokens — "Market green and gold" (blueprint section 7).
 ///
@@ -179,6 +180,7 @@ ThemeData buildKantembaTheme() {
       backgroundColor: KColors.header,
       foregroundColor: KColors.headerText,
       surfaceTintColor: Colors.transparent,
+      systemOverlayStyle: SystemUiOverlayStyle.light,
       elevation: 0,
       centerTitle: false,
       iconTheme: IconThemeData(color: KColors.headerText, size: 26),
@@ -319,13 +321,18 @@ ThemeData buildKantembaTheme() {
 }
 
 /// K + tabular-figure money formatting used everywhere in the app.
+/// Whole amounts show as "K1,250"; amounts with ngwee as "K2.50".
 String fmtZMW(num n) {
-  final rounded = n.round();
-  final s = rounded.abs().toString();
+  final cents = (n * 100).round();
+  final neg = cents < 0;
+  final abs = cents.abs();
+  final whole = (abs ~/ 100).toString();
+  final ngwee = abs % 100;
   final buf = StringBuffer();
-  for (int i = 0; i < s.length; i++) {
-    if (i > 0 && (s.length - i) % 3 == 0) buf.write(',');
-    buf.write(s[i]);
+  for (int i = 0; i < whole.length; i++) {
+    if (i > 0 && (whole.length - i) % 3 == 0) buf.write(',');
+    buf.write(whole[i]);
   }
-  return '${rounded < 0 ? '-' : ''}K${buf.toString()}';
+  final frac = ngwee == 0 ? '' : '.${ngwee.toString().padLeft(2, '0')}';
+  return '${neg ? '-' : ''}K$buf$frac';
 }
