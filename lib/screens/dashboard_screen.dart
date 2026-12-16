@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme.dart';
+import '../widgets/kit.dart';
 import '../db/database_helper.dart';
 import '../widgets/common.dart';
 import 'cash_book_screen.dart';
@@ -138,7 +139,7 @@ class DashboardBodyState extends State<DashboardBody> {
                         .map((a) => ListTile(
                               leading: CircleAvatar(
                                 backgroundColor: KColors.bg,
-                                child: Icon(typeIcon(a.type), size: 18, color: typeColor(a.type)),
+                                child: KIcon(typeIcon(a.type), size: 20, color: typeColor(a.type)),
                               ),
                               title: Text(a.label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
                               subtitle: Text(a.detail, style: const TextStyle(color: KColors.textSecondary, fontSize: 12)),

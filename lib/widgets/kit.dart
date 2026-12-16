@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../theme.dart';
 
-export 'package:phosphor_flutter/phosphor_flutter.dart' show PhosphorIconsDuotone;
+export 'package:phosphoricons_flutter/phosphoricons_flutter.dart'
+    show PhosphorIconsDuotone, PhosphorDuotoneIconData;
 
 /// Shared building blocks for the redesign: icons, big tiles and buttons.
 ///
 /// Every icon in the app is a Phosphor duotone icon drawn through [KIcon],
 /// so size and colour stay consistent. Use only the `PhosphorIconsDuotone.*`
 /// constants — they are `const`, which keeps release-build icon
-/// tree-shaking working.
+/// tree-shaking working. (Package: phosphoricons_flutter; the original
+/// phosphor_flutter no longer compiles on current Flutter.)
 class KIcon extends StatelessWidget {
-  final IconData icon;
+  /// A `PhosphorIconsDuotone.*` constant, or any plain [IconData].
+  final Object icon;
   final double size;
   final Color color;
 

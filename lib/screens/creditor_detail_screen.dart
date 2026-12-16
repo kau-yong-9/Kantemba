@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../theme.dart';
+import '../widgets/kit.dart';
 import '../models/creditor.dart';
 import '../db/database_helper.dart';
 import '../widgets/common.dart';
@@ -136,7 +137,7 @@ class _CreditorDetailScreenState extends State<CreditorDetailScreen> {
                   .map((t) => ListTile(
                         leading: CircleAvatar(
                           backgroundColor: KColors.bg,
-                          child: Icon(typeIcon(t.type), size: 18, color: typeColor(t.type)),
+                          child: KIcon(typeIcon(t.type), size: 20, color: typeColor(t.type)),
                         ),
                         title: Text(_timelineLabel(t.type), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
                         subtitle: Text('${t.detail} · ${dateFmt.format(t.timestamp)}', style: const TextStyle(color: KColors.textSecondary, fontSize: 11)),

@@ -23,7 +23,7 @@ class SectionLabel extends StatelessWidget {
 }
 
 class StatCard extends StatelessWidget {
-  final IconData icon;
+  final Object icon; // PhosphorDuotoneIconData or IconData
   final Color iconColor;
   final String value;
   final String label;
@@ -195,7 +195,7 @@ Color typeColor(String type) {
   }
 }
 
-IconData typeIcon(String type) {
+PhosphorDuotoneIconData typeIcon(String type) {
   switch (type) {
     case 'sale':
       return PhosphorIconsDuotone.shoppingCart;

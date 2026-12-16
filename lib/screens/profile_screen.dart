@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../theme.dart';
+import '../widgets/kit.dart';
 import '../models/business.dart';
 import '../db/database_helper.dart';
 import '../widgets/common.dart';
@@ -214,7 +215,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 : ZebraCard(
                     children: _recent
                         .map((a) => ListTile(
-                              leading: CircleAvatar(backgroundColor: KColors.bg, child: Icon(typeIcon(a.type), size: 16, color: typeColor(a.type))),
+                              leading: CircleAvatar(backgroundColor: KColors.bg, child: KIcon(typeIcon(a.type), size: 18, color: typeColor(a.type))),
                               title: Text(a.label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
                               subtitle: Text(a.detail, style: const TextStyle(color: KColors.textSecondary, fontSize: 12)),
                               trailing: Text(

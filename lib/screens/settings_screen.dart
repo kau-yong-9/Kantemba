@@ -150,7 +150,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _divider() => const Divider(height: 1, color: KColors.hairline);
 
-  Widget _infoRow(IconData icon, String label, String value) {
+  Widget _infoRow(Object icon, String label, String value) {
     return ListTile(
       leading: KIcon(icon, size: 24),
       title: Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
@@ -158,7 +158,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _actionRow(IconData icon, String label, Color iconColor, VoidCallback onTap, {Color? labelColor}) {
+  Widget _actionRow(Object icon, String label, Color iconColor, VoidCallback onTap, {Color? labelColor}) {
     return ListTile(
       leading: KIcon(icon, size: 24, color: iconColor),
       title: Text(label, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: labelColor)),
