@@ -106,8 +106,8 @@ class _CreditorDetailScreenState extends State<CreditorDetailScreen> {
                   child: ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(backgroundColor: KColors.green),
                     onPressed: _logPayment,
-                    icon: const Icon(Icons.payments, color: Colors.black, size: 18),
-                    label: const Text('Log Payment', style: TextStyle(color: Colors.black, fontWeight: FontWeight.w700)),
+                    icon: const Icon(Icons.payments, color: Colors.white, size: 18),
+                    label: const Text('Log Payment', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
                   ),
                 ),
                 const SizedBox(width: 10),

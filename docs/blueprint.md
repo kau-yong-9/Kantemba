@@ -141,21 +141,33 @@ Dashboard (home)
 
 ## 7. Design system
 
-**Color tokens**
+> **Redesign in progress (Dec 2026).** The app is moving to a light "Market green and gold" look with big, plain-language task tiles for traders who are not tech-savvy. Built step by step: 1) theme, font, icons ✅ · 2) Home + Sell · 3) Buy stock + Spent money · 4) Who owes me · 5) Money in and out · 6) My stock · 7) First-time setup · 8) How's business. The interaction patterns further below describe the *old* screens and are replaced as each step lands.
+
+**Color tokens** (`lib/theme.dart` → `KColors`)
 | Token | Hex | Use |
 |---|---|---|
-| Background | `#0C100D` | App background |
-| Card | `#171D19` | Elevated surfaces |
-| Row alt (zebra) | `#1C2320` | Alternating ledger row background — subtle, on-theme, not a hard contrast |
-| Green (primary) | `#3EA35C` / `#4CBE6C` | Primary actions, positive amounts, Sales (`#3EA35C`) / Creditor Payments (`#4CBE6C`, bright variant — same "cash in" family, visually distinct in Cash Book) |
-| Red (alert) | `#E2542D` | Low stock, overdue credit, Expenses |
-| Blue (info) | `#3E8ED8` | Purchases, secondary tags |
-| Text primary | `#F4F6F4` | Headlines, values |
-| Text secondary | `#8FA095` | Labels, meta text |
+| `header` | `#0E5A3A` | Header band and app bars |
+| `headerText` / `headerMuted` | `#F4FBF6` / `#A9D8BE` | Text on the header (main / secondary) |
+| `gold` / `onGold` | `#F2B705` / `#2B2100` | The one primary button on a screen, and its text |
+| `background` | `#F5F8F2` | App background |
+| `tile` | `#E3EFDF` | Big task tiles |
+| `surface` | `#FFFFFF` | Lists, sheets, input fields |
+| `hairline` | `#D6E4D2` | Dividers only (decorative — too faint for field edges) |
+| `ink` | `#13261C` | Main text |
+| `muted` | `#5C7366` | Secondary text and input borders — on background/white only, never on tiles (4.3:1) |
+| `icon` | `#0E7A4C` | Icons, links, focus ring |
+| `moneyIn` | `#2F7D3A` | Money in — always green |
+| `moneyOut` | `#C0392B` | Money out — always red |
 
-**Type**: One bold system-font stack (Inter), heavy weights (800–900) for numbers/headers, 600 for body. No decorative all-caps labels or eyebrow text. Numeric columns use tabular figures (`font-variant-numeric: tabular-nums`) so amounts align vertically — important for ledger trustworthiness.
+The old dark-theme names (`bg`, `card`, `green`, `greenBright`, `red`, `blue`, `textPrimary`, `textSecondary`, `rowAlt`) are kept as aliases onto the new palette so not-yet-replaced screens stay readable; new code must not use them.
 
-**Icons**: Solid/filled style throughout, for fast at-a-glance recognition over refinement.
+**Contrast** (WCAG 2.1 AA): every text pair passes 4.5:1 except muted on tile (4.31) and money-in on tile (4.30). Rule: no muted text on tiles, and amounts use `KText.money` (20sp extra-bold = "large text", needs 3:1). Primary buttons are gold with dark text (8.75:1).
+
+**Type**: Bricolage Grotesque, bundled as TTFs in `assets/fonts/` (Regular 400 → ExtraBold 800; OFL licence alongside) — no `google_fonts` package, the app must work offline. Body 16sp, button labels 18sp extra-bold, screen questions 24sp (`KText.title`), big figures 40sp (`KText.hero`). Tabular figures app-wide so amounts line up. Do not clamp the system font scale.
+
+**Icons**: Phosphor duotone (`phosphor_flutter`), always via `KIcon` in `lib/widgets/kit.dart` and only the `const` `PhosphorIconsDuotone.*` constants (keeps release icon tree-shaking working). Default size 26, colour `icon` green, 25% duotone fill. Icon-only buttons always carry a tooltip so TalkBack can name them. Material icons are being removed screen by screen.
+
+**Buttons and targets**: primary buttons 56dp tall, 16dp radius; text buttons at least 48dp; tap targets padded. One gold button per screen.
 
 **Interaction pattern (New Sale)**:
 - Opens directly into a simulated/real camera view — scanning is the primary action, not something tapped into.

@@ -145,7 +145,7 @@ class _NewItemSheetContentState extends State<_NewItemSheetContent> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
               onPressed: _save,
-              child: const Text('Save & add', style: TextStyle(fontWeight: FontWeight.w700, color: Colors.black)),
+              child: const Text('Save & add', style: TextStyle(fontWeight: FontWeight.w700, color: Colors.white)),
             ),
           ),
         ],

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme.dart';
+import 'kit.dart';
 
 class SectionLabel extends StatelessWidget {
   final String text;
@@ -45,7 +46,7 @@ class StatCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18, color: iconColor),
+          KIcon(icon, size: 22, color: iconColor),
           const SizedBox(height: 10),
           Text(
             value,
@@ -103,7 +104,8 @@ class QuantityStepper extends StatelessWidget {
         children: [
           IconButton(
             visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.remove, size: 18, color: KColors.greenBright),
+            tooltip: 'One less',
+            icon: const KIcon(PhosphorIconsDuotone.minus, size: 22),
             onPressed: value > min ? () => onChanged(value - 1) : null,
           ),
           GestureDetector(
@@ -146,7 +148,8 @@ class QuantityStepper extends StatelessWidget {
           ),
           IconButton(
             visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.add, size: 18, color: KColors.greenBright),
+            tooltip: 'One more',
+            icon: const KIcon(PhosphorIconsDuotone.plus, size: 22),
             onPressed: () => onChanged(value + 1),
           ),
         ],
@@ -195,19 +198,19 @@ Color typeColor(String type) {
 IconData typeIcon(String type) {
   switch (type) {
     case 'sale':
-      return Icons.shopping_cart;
+      return PhosphorIconsDuotone.shoppingCart;
     case 'credit_sale':
-      return Icons.shopping_cart_checkout;
+      return PhosphorIconsDuotone.handCoins;
     case 'purchase':
-      return Icons.move_to_inbox;
+      return PhosphorIconsDuotone.package;
     case 'expense':
-      return Icons.receipt_long;
+      return PhosphorIconsDuotone.receipt;
     case 'creditor_payment':
-      return Icons.volunteer_activism;
+      return PhosphorIconsDuotone.handCoins;
     case 'write_off':
-      return Icons.remove_circle_outline;
+      return PhosphorIconsDuotone.minusCircle;
     default:
-      return Icons.circle;
+      return PhosphorIconsDuotone.circle;
   }
 }
 
@@ -270,7 +273,7 @@ Future<double?> showAmountChoiceSheet(
                   final v = double.tryParse(customController.text);
                   if (v != null && v > 0) Navigator.pop(ctx, v.clamp(0, remainingBalance));
                 },
-                child: Text(confirmLabel, style: const TextStyle(fontWeight: FontWeight.w700, color: Colors.black)),
+                child: Text(confirmLabel, style: const TextStyle(fontWeight: FontWeight.w700, color: Colors.white)),
               ),
             ),
           ],

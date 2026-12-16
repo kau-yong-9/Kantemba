@@ -160,7 +160,7 @@ class _InventoryBodyState extends State<InventoryBody> {
                     _load();
                   },
                   child: Text(existing == null ? 'Add item' : 'Save changes',
-                      style: const TextStyle(fontWeight: FontWeight.w700, color: Colors.black)),
+                      style: const TextStyle(fontWeight: FontWeight.w700, color: Colors.white)),
                 ),
               ),
             ],

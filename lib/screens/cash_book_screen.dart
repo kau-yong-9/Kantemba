@@ -109,7 +109,7 @@ class _CashBookBodyState extends State<CashBookBody> {
                     selected: selected,
                     selectedColor: KColors.greenBright,
                     backgroundColor: KColors.rowAlt,
-                    labelStyle: TextStyle(color: selected ? Colors.black : KColors.textPrimary, fontWeight: FontWeight.w700),
+                    labelStyle: TextStyle(color: selected ? Colors.white : KColors.textPrimary, fontWeight: FontWeight.w700),
                     onSelected: (_) => setSheet(() => tempPeriod = p),
                   );
                 }).toList(),
@@ -139,7 +139,7 @@ class _CashBookBodyState extends State<CashBookBody> {
                     selected: selected,
                     selectedColor: KColors.greenBright,
                     backgroundColor: KColors.rowAlt,
-                    labelStyle: TextStyle(color: selected ? Colors.black : KColors.textPrimary, fontWeight: FontWeight.w700),
+                    labelStyle: TextStyle(color: selected ? Colors.white : KColors.textPrimary, fontWeight: FontWeight.w700),
                     onSelected: (_) => setSheet(() => tempType = e.key),
                   );
                 }).toList(),
@@ -157,7 +157,7 @@ class _CashBookBodyState extends State<CashBookBody> {
                     Navigator.pop(ctx);
                     _load();
                   },
-                  child: const Text('Apply', style: TextStyle(fontWeight: FontWeight.w700, color: Colors.black)),
+                  child: const Text('Apply', style: TextStyle(fontWeight: FontWeight.w700, color: Colors.white)),
                 ),
               ),
             ],

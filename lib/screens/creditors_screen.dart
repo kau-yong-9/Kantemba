@@ -299,7 +299,7 @@ class _NewCreditSaleScreenState extends State<_NewCreditSaleScreen> {
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(backgroundColor: KColors.green),
                     onPressed: _confirm,
-                    child: Text('Confirm credit sale · ${fmtZMW(_total)}', style: const TextStyle(fontWeight: FontWeight.w800, color: Colors.black)),
+                    child: Text('Confirm credit sale · ${fmtZMW(_total)}', style: const TextStyle(fontWeight: FontWeight.w800, color: Colors.white)),
                   ),
                 ),
               ],

@@ -1,0 +1,41 @@
+import 'package:flutter/material.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
+
+import '../theme.dart';
+
+export 'package:phosphor_flutter/phosphor_flutter.dart' show PhosphorIconsDuotone;
+
+/// Shared building blocks for the redesign: icons, big tiles and buttons.
+///
+/// Every icon in the app is a Phosphor duotone icon drawn through [KIcon],
+/// so size and colour stay consistent. Use only the `PhosphorIconsDuotone.*`
+/// constants — they are `const`, which keeps release-build icon
+/// tree-shaking working.
+class KIcon extends StatelessWidget {
+  final IconData icon;
+  final double size;
+  final Color color;
+
+  /// Spoken by TalkBack. Leave null when a text label sits next to the icon.
+  final String? semanticLabel;
+
+  const KIcon(
+    this.icon, {
+    super.key,
+    this.size = 26,
+    this.color = KColors.icon,
+    this.semanticLabel,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return PhosphorIcon(
+      icon,
+      size: size,
+      color: color,
+      // Default duotone fill is 20%; 25% reads better on the light tiles.
+      duotoneSecondaryOpacity: 0.25,
+      semanticLabel: semanticLabel,
+    );
+  }
+}

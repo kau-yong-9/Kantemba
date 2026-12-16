@@ -89,7 +89,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       if (ctx.mounted) Navigator.pop(ctx);
                       _load();
                     },
-                    child: const Text('Save changes', style: TextStyle(fontWeight: FontWeight.w700, color: Colors.black)),
+                    child: const Text('Save changes', style: TextStyle(fontWeight: FontWeight.w700, color: Colors.white)),
                   ),
                 ),
               ],

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../theme.dart';
+import 'kit.dart';
 import '../app_log.dart';
 
 /// Full-screen camera scan view with a targeting frame + scan line, per the
@@ -125,13 +126,15 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
               child: Row(
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.arrow_back, color: Colors.white),
+                    tooltip: 'Back',
+                    icon: const KIcon(PhosphorIconsDuotone.arrowLeft, color: Colors.white),
                     onPressed: () => Navigator.pop(context, null),
                   ),
                   const Spacer(),
                   if (_permState == _PermState.granted)
                     IconButton(
-                      icon: const Icon(Icons.flash_on, color: Colors.white),
+                      tooltip: 'Torch on or off',
+                      icon: const KIcon(PhosphorIconsDuotone.lightning, color: Colors.white),
                       onPressed: () => _controller?.toggleTorch(),
                     ),
                 ],
@@ -187,7 +190,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-            const Icon(Icons.error_outline, color: Colors.orange, size: 40),
+            const KIcon(PhosphorIconsDuotone.warningCircle, color: KColors.gold, size: 44),
             const SizedBox(height: 14),
             const Text(
               'Camera failed to start',
@@ -225,7 +228,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
                 // start() manually here - that reintroduces the race.
                 setState(() => _controller = MobileScannerController());
               },
-              child: const Text('Retry', style: TextStyle(color: Colors.black, fontWeight: FontWeight.w700)),
+              child: const Text('Retry', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
             ),
             const SizedBox(height: 16),
             const Divider(color: Colors.white24),
@@ -281,7 +284,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.camera_alt_outlined, color: Colors.white54, size: 48),
+            const KIcon(PhosphorIconsDuotone.camera, color: Colors.white70, size: 52),
             const SizedBox(height: 16),
             Text(
               _permState == _PermState.permanentlyDenied
@@ -296,7 +299,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
               onPressed: _permState == _PermState.permanentlyDenied ? openAppSettings : _requestPermission,
               child: Text(
                 _permState == _PermState.permanentlyDenied ? 'Open Settings' : 'Allow camera access',
-                style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w700),
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
               ),
             ),
             const SizedBox(height: 11),

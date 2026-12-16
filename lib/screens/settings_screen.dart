@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme.dart';
+import '../widgets/kit.dart';
 import '../models/business.dart';
 import '../db/database_helper.dart';
 import '../widgets/common.dart';
@@ -73,9 +74,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         children: [
           SectionLabel('Business'),
           _card([
-            _infoRow(Icons.storefront, 'Business name', b.businessName),
+            _infoRow(PhosphorIconsDuotone.storefront, 'Business name', b.businessName),
             _divider(),
-            _infoRow(Icons.person_outline, 'Owner', b.ownerName),
+            _infoRow(PhosphorIconsDuotone.user, 'Owner', b.ownerName),
           ]),
           SectionLabel('Inventory'),
           Padding(
@@ -95,9 +96,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   Row(
                     children: [
-                      IconButton(icon: const Icon(Icons.remove, color: KColors.greenBright), onPressed: () => _setThreshold(b.lowStockThresholdDefault - 1)),
+                      IconButton(tooltip: 'One less', icon: const KIcon(PhosphorIconsDuotone.minus), onPressed: () => _setThreshold(b.lowStockThresholdDefault - 1)),
                       Text('${b.lowStockThresholdDefault}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-                      IconButton(icon: const Icon(Icons.add, color: KColors.greenBright), onPressed: () => _setThreshold(b.lowStockThresholdDefault + 1)),
+                      IconButton(tooltip: 'One more', icon: const KIcon(PhosphorIconsDuotone.plus), onPressed: () => _setThreshold(b.lowStockThresholdDefault + 1)),
                     ],
                   ),
                 ],
@@ -121,17 +122,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           SectionLabel('Data'),
           _card([
-            _actionRow(Icons.download_outlined, 'Export / backup data', KColors.blue, _exportBackup),
+            _actionRow(PhosphorIconsDuotone.downloadSimple, 'Export / backup data', KColors.blue, _exportBackup),
             _divider(),
-            _actionRow(Icons.delete_outline, 'Reset all data', KColors.red, _resetData, labelColor: KColors.red),
+            _actionRow(PhosphorIconsDuotone.trash, 'Reset all data', KColors.red, _resetData, labelColor: KColors.red),
           ]),
           SectionLabel('About'),
           _card([
-            _infoRow(Icons.language, 'Currency', 'ZMW (fixed)'),
+            _infoRow(PhosphorIconsDuotone.money, 'Currency', 'ZMW (fixed)'),
             _divider(),
-            _infoRow(Icons.language, 'Language', 'English (fixed)'),
+            _infoRow(PhosphorIconsDuotone.globe, 'Language', 'English (fixed)'),
             _divider(),
-            _infoRow(Icons.info_outline, 'Version', '1.0.0'),
+            _infoRow(PhosphorIconsDuotone.info, 'Version', '1.0.0'),
           ]),
           const SizedBox(height: 24),
         ],
@@ -147,11 +148,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       );
 
-  Widget _divider() => const Divider(height: 1, color: KColors.rowAlt);
+  Widget _divider() => const Divider(height: 1, color: KColors.hairline);
 
   Widget _infoRow(IconData icon, String label, String value) {
     return ListTile(
-      leading: Icon(icon, size: 18, color: KColors.textSecondary),
+      leading: KIcon(icon, size: 24),
       title: Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
       trailing: Text(value, style: const TextStyle(color: KColors.textSecondary, fontWeight: FontWeight.w600, fontSize: 13)),
     );
@@ -159,9 +160,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _actionRow(IconData icon, String label, Color iconColor, VoidCallback onTap, {Color? labelColor}) {
     return ListTile(
-      leading: Icon(icon, size: 18, color: iconColor),
+      leading: KIcon(icon, size: 24, color: iconColor),
       title: Text(label, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: labelColor)),
-      trailing: const Icon(Icons.chevron_right, color: KColors.textSecondary, size: 18),
+      trailing: const KIcon(PhosphorIconsDuotone.caretRight, color: KColors.muted, size: 20),
       onTap: onTap,
     );
   }

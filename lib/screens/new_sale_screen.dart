@@ -153,7 +153,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                         style: ElevatedButton.styleFrom(backgroundColor: KColors.green),
                         onPressed: _confirm,
                         child: Text('Confirm · ${fmtZMW(_total)}',
-                            style: const TextStyle(fontWeight: FontWeight.w800, color: Colors.black)),
+                            style: const TextStyle(fontWeight: FontWeight.w800, color: Colors.white)),
                       ),
                     ),
                   const SizedBox(height: 24),
@@ -274,7 +274,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
               selected: selected,
               selectedColor: KColors.green,
               backgroundColor: KColors.card,
-              labelStyle: TextStyle(color: selected ? Colors.black : KColors.textPrimary, fontWeight: FontWeight.w700),
+              labelStyle: TextStyle(color: selected ? Colors.white : KColors.textPrimary, fontWeight: FontWeight.w700),
               onSelected: (_) => setState(() => _paymentMethod = m),
             );
           }).toList(),
@@ -358,7 +358,7 @@ class _FrequentLogButtonState extends State<_FrequentLogButton> {
               widget.onLog(_qty);
               setState(() => _qty = 1);
             },
-            child: const Text('Log', style: TextStyle(color: Colors.black, fontWeight: FontWeight.w700)),
+            child: const Text('Log', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
           ),
         ),
       ],
