@@ -51,6 +51,13 @@ class ActivityEntry {
   });
 }
 
+/// A purchase plus a short "what was bought" line, for the Buy stock list.
+class PurchaseSummary {
+  final Purchase purchase;
+  final String what;
+  PurchaseSummary({required this.purchase, required this.what});
+}
+
 /// One entry in a creditor's mini-statement.
 class CreditorTimelineEntry {
   final DateTime timestamp;
@@ -80,9 +87,20 @@ class DatabaseHelper {
     final path = join(await getDatabasesPath(), 'kantemba.db');
     return openDatabase(
       path,
-      version: 1,
+      version: 2,
       onCreate: _onCreate,
+      onUpgrade: _onUpgrade,
     );
+  }
+
+  /// v1 → v2: purchases and expenses remember whether the money came from
+  /// the shop's cash or from mobile money. Existing rows become 'cash' (the
+  /// old app only ever paid from the drawer), so no data is lost.
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      await db.execute("ALTER TABLE purchases ADD COLUMN payment_method TEXT NOT NULL DEFAULT 'cash'");
+      await db.execute("ALTER TABLE expenses ADD COLUMN payment_method TEXT NOT NULL DEFAULT 'cash'");
+    }
   }
 
   Future<void> _onCreate(Database db, int version) async {
@@ -127,7 +145,8 @@ class DatabaseHelper {
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         timestamp TEXT NOT NULL,
         total_amount REAL NOT NULL,
-        supplier TEXT
+        supplier TEXT,
+        payment_method TEXT NOT NULL DEFAULT 'cash'
       )
     ''');
 
@@ -147,7 +166,8 @@ class DatabaseHelper {
         timestamp TEXT NOT NULL,
         category TEXT NOT NULL,
         amount REAL NOT NULL,
-        note TEXT
+        note TEXT,
+        payment_method TEXT NOT NULL DEFAULT 'cash'
       )
     ''');
 
@@ -397,6 +417,7 @@ class DatabaseHelper {
   Future<int> createPurchase({
     required List<PurchaseLineItem> lines,
     String? supplier,
+    PaidWith paidWith = PaidWith.shopCash,
   }) async {
     final db = await database;
     final total = lines.fold<double>(0, (s, l) => s + l.quantity * l.unitCostAtPurchase);
@@ -407,6 +428,7 @@ class DatabaseHelper {
         'timestamp': DateTime.now().toIso8601String(),
         'total_amount': total,
         'supplier': supplier,
+        'payment_method': paidWithToStr(paidWith),
       });
 
       for (final line in lines) {
@@ -425,11 +447,81 @@ class DatabaseHelper {
     return purchaseId;
   }
 
+  /// Purchases since [start], newest first, each with a short list of
+  /// what was bought ("Bread ×20, Sugar 1kg ×5").
+  Future<List<PurchaseSummary>> getPurchasesSince(DateTime start) async {
+    final db = await database;
+    final rows = await db.query(
+      'purchases',
+      where: 'timestamp >= ?',
+      whereArgs: [start.toIso8601String()],
+      orderBy: 'timestamp DESC',
+    );
+    final out = <PurchaseSummary>[];
+    for (final r in rows) {
+      final p = Purchase.fromMap(r);
+      final lines = await db.rawQuery(
+        'SELECT l.quantity AS q, i.name AS name FROM purchase_line_items l '
+        'LEFT JOIN items i ON i.id = l.item_id WHERE l.purchase_id = ? ORDER BY l.id',
+        [p.id],
+      );
+      final what = lines.map((l) => '${l['name'] ?? 'Item'} ×${l['q']}').join(', ');
+      out.add(PurchaseSummary(purchase: p, what: what));
+    }
+    return out;
+  }
+
+  /// Undoes a purchase: takes the bought stock back off (never below
+  /// zero), undoes the usage bump, and sets each item's cost back: to
+  /// [oldCosts] (item id → cost before this purchase) when the caller still
+  /// knows it, otherwise to what it was last bought for, if anything.
+  Future<void> deletePurchase(int purchaseId, {Map<int, double> oldCosts = const {}}) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      final lineRows = await txn.query('purchase_line_items', where: 'purchase_id = ?', whereArgs: [purchaseId]);
+      await txn.delete('purchase_line_items', where: 'purchase_id = ?', whereArgs: [purchaseId]);
+      await txn.delete('purchases', where: 'id = ?', whereArgs: [purchaseId]);
+      for (final m in lineRows) {
+        final line = PurchaseLineItem.fromMap(m);
+        await txn.rawUpdate(
+          'UPDATE items SET stock_qty = MAX(stock_qty - ?, 0), usage_count = MAX(usage_count - 1, 0) WHERE id = ?',
+          [line.quantity, line.itemId],
+        );
+        final prev = await txn.rawQuery(
+          'SELECT l.unit_cost_at_purchase AS c FROM purchase_line_items l '
+          'JOIN purchases p ON p.id = l.purchase_id WHERE l.item_id = ? '
+          'ORDER BY p.timestamp DESC, l.id DESC LIMIT 1',
+          [line.itemId],
+        );
+        final restore = oldCosts[line.itemId] ?? (prev.isNotEmpty ? prev.first['c'] : null);
+        if (restore != null) {
+          await txn.update('items', {'cost_price': restore}, where: 'id = ?', whereArgs: [line.itemId]);
+        }
+      }
+    });
+  }
+
   // ==================== EXPENSES ====================
 
   Future<int> insertExpense(Expense expense) async {
     final db = await database;
     return db.insert('expenses', expense.toMap()..remove('id'));
+  }
+
+  Future<List<Expense>> getExpensesSince(DateTime start) async {
+    final db = await database;
+    final rows = await db.query(
+      'expenses',
+      where: 'timestamp >= ?',
+      whereArgs: [start.toIso8601String()],
+      orderBy: 'timestamp DESC',
+    );
+    return rows.map(Expense.fromMap).toList();
+  }
+
+  Future<void> deleteExpense(int expenseId) async {
+    final db = await database;
+    await db.delete('expenses', where: 'id = ?', whereArgs: [expenseId]);
   }
 
   // ==================== CREDITORS ====================

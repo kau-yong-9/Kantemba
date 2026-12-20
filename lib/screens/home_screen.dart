@@ -4,11 +4,12 @@ import 'package:flutter/services.dart';
 import '../db/database_helper.dart';
 import '../theme.dart';
 import '../widgets/kit.dart';
+import 'buy_stock_screen.dart';
 import 'cash_book_screen.dart';
 import 'charts_screen.dart';
 import 'creditors_screen.dart';
+import 'expenses_screen.dart';
 import 'inventory_screen.dart';
-import 'outgoings_screen.dart';
 import 'profile_screen.dart';
 import 'sell_screen.dart';
 
@@ -95,15 +96,15 @@ class _HomeScreenState extends State<HomeScreen> {
                           child: KTile(
                             icon: PhosphorIconsDuotone.package,
                             label: 'Buy stock',
-                            onTap: () => _open(_old('Buy stock', const OutgoingsBody())),
+                            onTap: () => _open(const BuyStockScreen()),
                           ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: KTile(
-                            icon: PhosphorIconsDuotone.wallet,
-                            label: 'Spent money',
-                            onTap: () => _open(_old('Spent money', const OutgoingsBody())),
+                            icon: PhosphorIconsDuotone.receipt,
+                            label: 'Expenses',
+                            onTap: () => _open(const ExpensesScreen()),
                           ),
                         ),
                       ],
@@ -199,6 +200,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Semantics(
       button: true,
       label: '$text. Open My stock',
+      onTap: () => _open(_old('My stock', const InventoryBody())),
       excludeSemantics: true,
       child: Material(
         color: KColors.surface,

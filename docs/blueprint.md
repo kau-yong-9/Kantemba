@@ -111,13 +111,15 @@ Dashboard (home)
 `id, sale_id, item_id, quantity, unit_price_at_sale`
 
 **Purchase**
-`id, timestamp, total_amount, supplier (nullable), payment_method`
+`id, timestamp, total_amount, supplier (nullable), payment_method [cash|mobile_money]`
 
 **PurchaseLineItem**
 `id, purchase_id, item_id, quantity, unit_cost_at_purchase`
 
 **Expense**
-`id, timestamp, category [rent|transport|airtime|other], amount, note`
+`id, timestamp, category [transport|zesco|rent|wages|food|airtime|other], amount, note, payment_method [cash|mobile_money]`
+
+*`payment_method` on Purchase and Expense arrived with database version 2 (`onUpgrade` adds the column with default `'cash'`, so existing installs keep every row; the old app only ever paid from the drawer). In the app it reads as "Shop cash" / "Mobile money". Category is stored as text, so new categories need no schema change; `airtime` is kept for older entries but no longer offered.*
 
 **Creditor**
 `id, name, phone (nullable), amount_owed, status [open|partial|paid|written_off], created_at`
@@ -141,7 +143,7 @@ Dashboard (home)
 
 ## 7. Design system
 
-> **Redesign in progress (Dec 2026).** The app is moving to a light "Market green and gold" look with big, plain-language task tiles for traders who are not tech-savvy. Built step by step: 1) theme, font, icons ✅ · 2) Home + Sell ✅ · 3) Buy stock + Spent money · 4) Who owes me · 5) Money in and out · 6) My stock · 7) First-time setup · 8) How's business. The interaction patterns further below describe the *old* screens and are replaced as each step lands.
+> **Redesign in progress (Dec 2026).** The app is moving to a light "Market green and gold" look with big, plain-language task tiles for traders who are not tech-savvy. Built step by step: 1) theme, font, icons ✅ · 2) Home + Sell ✅ · 3) Buy stock + Expenses ✅ · 4) Who owes me · 5) Money in and out · 6) My stock · 7) First-time setup · 8) How's business. The interaction patterns further below describe the *old* screens and are replaced as each step lands.
 
 **Color tokens** (`lib/theme.dart` → `KColors`)
 | Token | Hex | Use |
@@ -169,16 +171,18 @@ The old dark-theme names (`bg`, `card`, `green`, `greenBright`, `red`, `blue`, `
 
 **Buttons and targets**: primary buttons 56dp tall, 16dp radius; text buttons at least 48dp; tap targets padded. One gold button per screen.
 
+**Screen readers**: a tile or row that speaks one combined label uses `Semantics(excludeSemantics: true)` — that also drops the InkWell's tap action, so the same `Semantics` must carry `onTap` (and `enabled`), or TalkBack reads the button but can't press it (found and fixed in step 3 for `KTile`, Sell item tiles, cash note buttons, the low-stock banner and Buy stock rows). Input boxes whose question is a separate text above them get their own `Semantics(label: …)`; totals that change as you type are a `liveRegion`.
+
 **Money format**: `fmtZMW` shows whole amounts as `K1,250` and amounts with ngwee as `K2.50` (it used to round everything to whole kwacha, which showed a K2.50 egg as K3).
 
-**Shared building blocks** (`lib/widgets/kit.dart`): `KIcon`, `KTile` (big labelled tile; gold when it is the screen's main action), `KCountBadge`, `KPrimaryButton` (full-width gold, 60dp), `KBottomBar` (pins the main button above the system bar), `kConfirm` (plain-words confirm dialog with named buttons, red for destructive).
+**Shared building blocks** (`lib/widgets/kit.dart`): `KIcon`, `KTile` (big labelled tile; gold when it is the screen's main action; with `selected` it is a pick-one choice — gold, check mark, announced as selected), `KCountBadge`, `KPrimaryButton` (full-width gold, 60dp), `KBottomBar` (pins the main button above the system bar), `KCard` (white row with a hairline border, for lists), `KSectionLabel` (small heading inside a screen), `kConfirm` (plain-words confirm dialog with named buttons, red for destructive).
 
 **Interaction pattern (Home)** — replaces the Dashboard, the bottom tabs, the New Sale button and the notification bell:
 - Green header: shop name, a Settings gear, and **"Sold today"** as a big figure (credit sales included). Light status-bar icons on the green.
 - A **"N items running low"** banner (white, gold border) appears only when something is at or below its low-stock level; tapping it opens My stock.
-- Task tiles: **Sell** is the largest and the only gold one ("Someone is buying"), then **Buy stock**, **Spent money**, **Who owes me** (shows "K… owed" when anyone owes), **My stock**. Below them two plain rows: **Money in and out** and **How's business**.
+- Task tiles: **Sell** is the largest and the only gold one ("Someone is buying"), then **Buy stock**, **Expenses**, **Who owes me** (shows "K… owed" when anyone owes), **My stock**. Below them two plain rows: **Money in and out** and **How's business**.
 - Pull down to refresh; Home also refreshes whenever you come back to it.
-- Until their own steps land, Buy stock / Spent money / Who owes me / My stock / Money in and out / How's business open the old screens inside a plain app bar.
+- Until their own steps land, Who owes me / My stock / Money in and out / How's business open the old screens inside a plain app bar.
 
 **Interaction pattern (Sell)** — one screen, four steps, replaces New Sale and the separate New Credit Sale screen (the old one is still reachable inside the old Creditors screen until step 4 replaces it):
 1. **"What are they buying?"** — big tiles of the usual items (most-sold first by `usage_count`, then the rest by name, up to 12). Each tap adds one; a count badge and green outline show what is in the basket, and a minus button takes one off. "Find another item" searches by name or barcode; the barcode icon opens the scanner; an unknown barcode or a name that finds nothing offers **Add a new item** (same new-item sheet as before), which also adds it to the basket. The basket line ("3 things in the basket · See all") and the gold **Next · K75** button are pinned at the bottom so the tiles never move while someone taps quickly. See all opens a sheet with + / − per line.
@@ -198,13 +202,17 @@ The old dark-theme names (`bg`, `card`, `green`, `greenBright`, `red`, `blue`, `
 - When a type filter narrows the view to one side of the book, the Balance column relabels itself (e.g. "Sales") and tracks a running total of just that type, rather than showing a Dr-minus-Cr figure that would no longer represent the shop's actual cash position.
 - Rows alternate between the card color and a barely-lighter shade (zebra striping) to aid line-tracking across the row, deliberately subtle rather than a hard-contrast stripe — no borders needed between rows as a result.
 
-**Interaction pattern (Outgoings)**:
-- Single screen, two tabs (Purchases / Expenses) — one bottom-nav slot, not two, consistent with the 4-item nav constraint.
-- **Purchases**: scan or search selects an item, then a bottom-sheet prompt asks for **quantity and cost per unit before adding to cart** — unlike New Sale's auto-add-1, since restocking is typically bulk (a case, a carton) rather than one unit at a time. The quantity control reuses the same +/− steppers and tap-to-type as New Sale, with the same dashed/green-underline editability cue. Supplier is an optional field. Cart rows keep their own steppers for later adjustment. No change calculator (not applicable to purchases).
-- **Unrecognized barcode** (Purchases): same "New item" sheet as New Sale, with cost price added alongside name, sell price, and quantity received — since a purchase is establishing that item's cost for the first time. Saves to Inventory and adds to the current purchase in one step.
-- **Frequents** (Purchases only — not applicable to Expenses): identical placement and mechanism to New Sale — below the Confirm button, top 10 by `usage_count`, qty stepper + Log per row, capped height with scroll. Difference from New Sale's version: the row also shows and pre-fills **cost per unit from the last price paid**, editable in case this delivery's price changed, so a routine restock is qty confirm → Log, cost already correct most of the time.
-- **Expenses**: no cart, scanning, or Frequents — a flat form (category chips, amount, optional note). Category chips use the app's red (Expenses' semantic color) when selected.
-- Neither tab keeps a visible log or list after an entry is saved — logging is a write-only action here. Confirmed entries land in the Cash Book (Purchases = blue Cr, Expenses = red Cr) and, for Purchases, update Inventory stock — that's where the record lives, so Outgoings itself just resets and is ready for the next entry.
+**Interaction pattern (Buy stock)** — replaces Outgoings › Purchases:
+- **"What did you buy?"** — "Find an item" searches by name; the barcode icon scans. Below it, **Your items** (most-used first, then by name, up to 10), each row showing "Last time K12 each · you have 40". Tap a row → a sheet: **"How many did you buy?"** (− / number / +) and **"What did one cost?"** (pre-filled with last time's cost), with the total worked out live → **Add**. Restocking is bulk, so it asks for a number rather than adding one per tap.
+- An unknown barcode or a search that finds nothing offers **Add a new item** (the new-item sheet with cost). The item is saved with no stock and the purchase adds the quantity — the old screen counted a new item's stock twice.
+- What's added shows under **You bought** ("20 × K12 … K240"; tap to change, × to take off), then **Paid with: Shop cash / Mobile money** (pick-one tiles, Shop cash by default). Gold **Save · K…** is pinned at the bottom ("Add what you bought" while empty). Saving adds the stock, updates each item's cost to what was paid, and clears the screen.
+- **Bought today** lists today's purchases (what, time, how paid, amount in red) with an **Undo** each: asks first ("Use this if it was saved by mistake…"), then takes the stock back off (never below zero), takes back the usage count, sets the cost back to the previous purchase price, and deletes the purchase (`DatabaseHelper.deletePurchase`).
+- Leaving with unsaved items asks "Leave without saving?". The optional supplier field is gone from the screen (old entries keep theirs).
+
+**Interaction pattern (Expenses)** — replaces Outgoings › Expenses. (The owner chose the word "Expenses" over "Spent money".)
+- **"What did you pay for?"** — picture tiles, two per row: Transport, ZESCO, Rent, Wages, Food, Other. Picking one turns it gold with a check and jumps to **"How much?"** (a big K amount). Optional **"Note, if you want"**. **Paid with: Shop cash / Mobile money**.
+- Gold button pinned at the bottom says what's missing — "Pick what you paid for", "Type how much" — then **Save · K50**.
+- **Paid today** lists today's expenses with an **Undo** each (asks first, then deletes — `DatabaseHelper.deleteExpense`). Leaving with a half-filled expense asks "Leave without saving?".
 
 **Interaction pattern (Creditors)**:
 - **List screen**: zebra-striped rows (same card + alternating-row treatment as Cash Book/Outgoings) — each row shows name, phone as secondary text, and the balance amount in **red if owing** (open/partial) or **green if settled** (paid/written_off), reusing the existing red = "overdue credit" token from the color table rather than introducing a new one. A single **Filter** button, same pattern as Cash Book, narrows to All / Owing / Paid / Written off.

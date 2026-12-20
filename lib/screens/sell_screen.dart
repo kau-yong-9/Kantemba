@@ -122,7 +122,7 @@ class _SellScreenState extends State<SellScreen> {
   }
 
   Future<void> _addNewItem({String? barcode}) async {
-    final result = await showNewItemSheet(context, barcode: barcode);
+    final result = await showNewItemSheet(context, barcode: barcode, name: barcode == null ? _searchCtrl.text : null);
     if (result == null || !mounted) return;
     setState(() {
       _known[result.item.id!] = result.item;
@@ -517,6 +517,7 @@ class _SellScreenState extends State<SellScreen> {
           child: Semantics(
             button: true,
             label: '${item.name}, ${fmtZMW(item.sellPrice)}${n > 0 ? ', $n in basket' : ''}. Tap to add one',
+            onTap: () => _addOne(item),
             excludeSemantics: true,
             child: Material(
               color: KColors.tile,
@@ -727,6 +728,7 @@ class _SellScreenState extends State<SellScreen> {
     return Semantics(
       button: true,
       label: 'They gave ${fmtZMW(amount)}',
+      onTap: _saving ? null : () => _save(PaymentMethod.cash, received: amount),
       excludeSemantics: true,
       child: Material(
         color: KColors.tile,

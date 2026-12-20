@@ -47,6 +47,10 @@ class KIcon extends StatelessWidget {
 
 /// A big, labelled, tappable tile — the main building block of Home and the
 /// Sell steps. [highlight] makes it gold (the one main action on a screen).
+///
+/// For a pick-one choice, pass [selected]: the chosen tile turns gold, gets
+/// a check mark (so the choice never relies on colour alone) and is
+/// announced as selected.
 class KTile extends StatelessWidget {
   final Object icon;
   final String label;
@@ -57,6 +61,7 @@ class KTile extends StatelessWidget {
   final double iconSize;
   final Widget? badge;
   final Color? iconColor;
+  final bool? selected;
 
   const KTile({
     super.key,
@@ -69,17 +74,26 @@ class KTile extends StatelessWidget {
     this.iconSize = 36,
     this.badge,
     this.iconColor,
+    this.selected,
   });
 
   @override
   Widget build(BuildContext context) {
+    final highlight = this.highlight || selected == true;
+    final badge = this.badge ??
+        (selected == true ? const KIcon(PhosphorIconsDuotone.checkCircle, size: 28, color: KColors.onGold) : null);
     final bg = highlight ? KColors.gold : KColors.tile;
     final fg = highlight ? KColors.onGold : KColors.ink;
     // Sublabel uses ink on tiles: muted is below 4.5:1 there.
     final sub = highlight ? KColors.onGold : KColors.ink;
     return Semantics(
       button: true,
+      selected: selected,
+      enabled: onTap != null,
       label: sublabel == null ? label : '$label, $sublabel',
+      // excludeSemantics drops the InkWell's tap action, so pass it here
+      // or a screen reader can't press the tile.
+      onTap: onTap,
       excludeSemantics: true,
       child: Material(
         color: bg,
@@ -107,7 +121,7 @@ class KTile extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (badge != null) Positioned(top: 10, right: 10, child: badge!),
+                if (badge != null) Positioned(top: 10, right: 10, child: badge),
               ],
             ),
           ),
@@ -115,6 +129,61 @@ class KTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A white card row with a hairline border: list rows, search results,
+/// history entries. Tappable when [onTap] is given.
+class KCard extends StatelessWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final double minHeight;
+  final EdgeInsetsGeometry padding;
+  const KCard({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.minHeight = 64,
+    this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final box = Container(
+      constraints: BoxConstraints(minHeight: minHeight),
+      padding: padding,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: KColors.hairline),
+      ),
+      child: child,
+    );
+    return Material(
+      color: KColors.surface,
+      borderRadius: BorderRadius.circular(16),
+      child: onTap == null ? box : InkWell(borderRadius: BorderRadius.circular(16), onTap: onTap, child: box),
+    );
+  }
+}
+
+/// "K" in front of an amount box. Unlike `prefixText` it shows even while
+/// the box is empty, so people can see the box wants kwacha.
+/// Same style as the amount typed after it, so the two line up.
+final kMoneyPrefix = Padding(
+  padding: const EdgeInsets.only(left: 16, right: 6),
+  child: Text('K', style: KText.money(size: 28, color: KColors.muted)),
+);
+const kMoneyPrefixConstraints = BoxConstraints(minWidth: 0, minHeight: 48);
+
+/// A small section heading inside a screen ("You bought", "Today").
+class KSectionLabel extends StatelessWidget {
+  final String text;
+  const KSectionLabel(this.text, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 8, bottom: 8),
+        child: Semantics(header: true, child: Text(text, style: KText.tile)),
+      );
 }
 
 /// Round count shown on a tile, e.g. how many of an item are in the basket.

@@ -32,24 +32,32 @@ Future<String?> _lookupProductName(String barcode) async {
 /// item's cost for the first time). Saves to Inventory and returns the
 /// created Item plus the quantity received, so the caller can add it to
 /// the current cart in the same motion.
+///
+/// With [saveStock] false the item is saved with no stock: the caller adds
+/// the quantity itself (Buy stock does, through the purchase), so it is
+/// never counted twice.
 Future<({Item item, int qty})?> showNewItemSheet(
   BuildContext context, {
   String? barcode,
+  String? name,
   bool includeCost = false,
+  bool saveStock = true,
 }) {
   return showModalBottomSheet<({Item item, int qty})>(
     context: context,
     isScrollControlled: true,
     backgroundColor: KColors.card,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-    builder: (ctx) => _NewItemSheetContent(barcode: barcode, includeCost: includeCost),
+    builder: (ctx) => _NewItemSheetContent(barcode: barcode, name: name, includeCost: includeCost, saveStock: saveStock),
   );
 }
 
 class _NewItemSheetContent extends StatefulWidget {
   final String? barcode;
   final bool includeCost;
-  const _NewItemSheetContent({this.barcode, required this.includeCost});
+  final bool saveStock;
+  final String? name;
+  const _NewItemSheetContent({this.barcode, this.name, required this.includeCost, required this.saveStock});
 
   @override
   State<_NewItemSheetContent> createState() => _NewItemSheetContentState();
@@ -65,6 +73,7 @@ class _NewItemSheetContentState extends State<_NewItemSheetContent> {
   @override
   void initState() {
     super.initState();
+    if (widget.name != null && widget.name!.trim().isNotEmpty) nameCtrl.text = widget.name!.trim();
     if (widget.barcode != null) {
       _looking = true;
       _lookupProductName(widget.barcode!).then((name) {
@@ -89,7 +98,7 @@ class _NewItemSheetContentState extends State<_NewItemSheetContent> {
       barcode: widget.barcode,
       costPrice: cost,
       sellPrice: sell,
-      stockQty: qty,
+      stockQty: widget.saveStock ? qty : 0,
     );
     final id = await DatabaseHelper.instance.insertItem(newItem);
     if (mounted) {

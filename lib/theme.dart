@@ -336,3 +336,9 @@ String fmtZMW(num n) {
   final frac = ngwee == 0 ? '' : '.${ngwee.toString().padLeft(2, '0')}';
   return '${neg ? '-' : ''}K$buf$frac';
 }
+
+/// A clock time like "14:05".
+String fmtTime(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+/// An amount for an input box, without "K" or commas: 12 → "12", 9.5 → "9.50".
+String plainAmount(double v) => v == v.roundToDouble() ? v.toInt().toString() : v.toStringAsFixed(2);
