@@ -135,7 +135,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     _linkRow(
                       PhosphorIconsDuotone.arrowsLeftRight,
                       'Money in and out',
-                      () => _open(_old('Money in and out', const CashBookBody())),
+                      () => _open(const CashBookScreen()),
                     ),
                     const SizedBox(height: 8),
                     _linkRow(

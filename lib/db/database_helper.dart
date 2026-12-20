@@ -750,11 +750,45 @@ class DatabaseHelper {
 
   // ==================== CASH BOOK ====================
 
-  /// type filter: all | sales | purchases | expenses | creditor_payments
+  /// What a set of lines was, in plain words: "Bread ×3" for one line,
+  /// "Bread ×3, Sugar 1kg" for two, "5 things" for more.
+  String _linesSummary(List<Map<String, Object?>> lines) {
+    if (lines.isEmpty) return '';
+    String one(Map<String, Object?> l) {
+      final q = (l['q'] as num?)?.toInt() ?? 1;
+      final name = (l['name'] as String?) ?? 'Item';
+      return q > 1 ? '$name ×$q' : name;
+    }
+    if (lines.length <= 2) return lines.map(one).join(', ');
+    final count = lines.fold<int>(0, (s, l) => s + ((l['q'] as num?)?.toInt() ?? 1));
+    return '$count things';
+  }
+
+  /// Cash-book balance at [start]: every sale (not pay-later) and customer
+  /// payment before it, minus every purchase and expense before it. This is
+  /// the opening balance of a period. Same money as the cash book itself, so
+  /// it includes mobile money.
+  Future<double> getCashBookBalanceBefore(DateTime start) async {
+    final db = await database;
+    final t = start.toIso8601String();
+    final r = await db.rawQuery(
+      "SELECT "
+      "COALESCE((SELECT SUM(total_amount) FROM sales WHERE timestamp < ? AND payment_method != 'credit'), 0) + "
+      "COALESCE((SELECT SUM(amount) FROM creditor_payments WHERE timestamp < ?), 0) - "
+      "COALESCE((SELECT SUM(total_amount) FROM purchases WHERE timestamp < ?), 0) - "
+      "COALESCE((SELECT SUM(amount) FROM expenses WHERE timestamp < ?), 0) AS b",
+      [t, t, t, t],
+    );
+    return (r.first['b'] as num).toDouble();
+  }
+
+  /// type filter: all | sales | purchases | expenses | creditor_payments.
+  /// Oldest first. [runningBalance] starts from [opening].
   Future<List<CashBookEntry>> getCashBookEntries({
     required DateTime start,
     required DateTime end,
     String typeFilter = 'all',
+    double opening = 0,
   }) async {
     final db = await database;
     final entries = <CashBookEntry>[];
@@ -769,10 +803,16 @@ class DatabaseHelper {
       );
       for (final r in rows) {
         final sale = Sale.fromMap(r);
+        final lines = await db.rawQuery(
+          'SELECT l.quantity AS q, i.name AS name FROM sale_line_items l '
+          'LEFT JOIN items i ON i.id = l.item_id WHERE l.sale_id = ? ORDER BY l.id',
+          [sale.id],
+        );
+        final what = _linesSummary(lines);
         entries.add(CashBookEntry(
           timestamp: sale.timestamp,
           type: 'sale',
-          details: '${paymentMethodLabel(sale.paymentMethod)} sale',
+          details: '${paymentMethodLabel(sale.paymentMethod)} sale${what.isEmpty ? '' : ' · $what'}',
           dr: sale.totalAmount,
         ));
       }
@@ -786,10 +826,17 @@ class DatabaseHelper {
       );
       for (final r in rows) {
         final p = Purchase.fromMap(r);
+        final lines = await db.rawQuery(
+          'SELECT l.quantity AS q, i.name AS name FROM purchase_line_items l '
+          'LEFT JOIN items i ON i.id = l.item_id WHERE l.purchase_id = ? ORDER BY l.id',
+          [p.id],
+        );
+        final what = _linesSummary(lines);
         entries.add(CashBookEntry(
           timestamp: p.timestamp,
           type: 'purchase',
-          details: p.supplier?.isNotEmpty == true ? 'Purchase — ${p.supplier}' : 'Stock purchase',
+          details: 'Stock${what.isEmpty ? '' : ' · $what'}'
+              '${p.paidWith == PaidWith.mobileMoney ? ' · mobile money' : ''}',
           cr: p.totalAmount,
         ));
       }
@@ -806,7 +853,8 @@ class DatabaseHelper {
         entries.add(CashBookEntry(
           timestamp: e.timestamp,
           type: 'expense',
-          details: '${expenseCategoryLabel(e.category)}${e.note?.isNotEmpty == true ? ' — ${e.note}' : ''}',
+          details: '${expenseCategoryLabel(e.category)}${e.note?.isNotEmpty == true ? ' · ${e.note}' : ''}'
+              '${e.paidWith == PaidWith.mobileMoney ? ' · mobile money' : ''}',
           cr: e.amount,
         ));
       }
@@ -824,7 +872,7 @@ class DatabaseHelper {
         entries.add(CashBookEntry(
           timestamp: p.timestamp,
           type: 'creditor_payment',
-          details: 'Payment received — ${creditor?.name ?? 'Creditor'}',
+          details: '${creditor?.name ?? 'A customer'} paid you',
           dr: p.amount,
         ));
       }
@@ -832,7 +880,7 @@ class DatabaseHelper {
 
     entries.sort((a, b) => a.timestamp.compareTo(b.timestamp));
 
-    double running = 0;
+    double running = opening;
     for (final e in entries) {
       running += e.dr - e.cr;
       e.runningBalance = running;

@@ -143,7 +143,7 @@ Dashboard (home)
 
 ## 7. Design system
 
-> **Redesign in progress (Dec 2026).** The app is moving to a light "Market green and gold" look with big, plain-language task tiles for traders who are not tech-savvy. Built step by step: 1) theme, font, icons ✅ · 2) Home + Sell ✅ · 3) Buy stock + Expenses ✅ · 4) Who owes me ✅ · 5) Money in and out · 6) My stock · 7) First-time setup · 8) How's business. The interaction patterns further below describe the *old* screens and are replaced as each step lands.
+> **Redesign in progress (Dec 2026).** The app is moving to a light "Market green and gold" look with big, plain-language task tiles for traders who are not tech-savvy. Built step by step: 1) theme, font, icons ✅ · 2) Home + Sell ✅ · 3) Buy stock + Expenses ✅ · 4) Who owes me ✅ · 5) Money in and out ✅ · 6) My stock · 7) First-time setup · 8) How's business. The interaction patterns further below describe the *old* screens and are replaced as each step lands.
 
 **Color tokens** (`lib/theme.dart` → `KColors`)
 | Token | Hex | Use |
@@ -182,7 +182,7 @@ The old dark-theme names (`bg`, `card`, `green`, `greenBright`, `red`, `blue`, `
 - A **"N items running low"** banner (white, gold border) appears only when something is at or below its low-stock level; tapping it opens My stock.
 - Task tiles: **Sell** is the largest and the only gold one ("Someone is buying"), then **Buy stock**, **Expenses**, **Who owes me** (shows "K… owed" when anyone owes), **My stock**. Below them two plain rows: **Money in and out** and **How's business**.
 - Pull down to refresh; Home also refreshes whenever you come back to it.
-- Until their own steps land, My stock / Money in and out / How's business open the old screens inside a plain app bar.
+- Until their own steps land, My stock / How's business open the old screens inside a plain app bar.
 
 **Interaction pattern (Sell)** — one screen, four steps, replaces New Sale and the separate New Credit Sale screen (removed in step 4 — Pay later is now the only way to give credit):
 1. **"What are they buying?"** — big tiles of the usual items (most-sold first by `usage_count`, then the rest by name, up to 12). Each tap adds one; a count badge and green outline show what is in the basket, and a minus button takes one off. "Find another item" searches by name or barcode; the barcode icon opens the scanner; an unknown barcode or a name that finds nothing offers **Add a new item** (same new-item sheet as before), which also adds it to the basket. The basket line ("3 things in the basket · See all") and the gold **Next · K75** button are pinned at the bottom so the tiles never move while someone taps quickly. See all opens a sheet with + / − per line.
@@ -193,14 +193,14 @@ The old dark-theme names (`bg`, `card`, `green`, `greenBright`, `red`, `blue`, `
 - Back (app bar or Android back) steps back one step; leaving with something in the basket asks "Stop this sale?" first. Nothing is saved until a payment is chosen.
 - Selling more than the recorded stock is allowed (stock can go below zero) — shops often sell before recording a delivery.
 
-**Interaction pattern (Cash Book)**:
-- Laid out as a true accounting ledger, not a generic transaction list: dedicated **Date** column (date + timestamp per row, since a shop can log several transactions in the same day), **Details**, **Dr**, **Cr**, and a running **Balance** column — modeled directly on a real institutional cash book/statement layout.
-- An **Opening balance** band sits above the first row, and the balance carries forward row by row rather than resetting per screen or per day.
-- Filtering is a single **Filter** button (not permanently-visible chip rows) that opens a dropdown with two independent sections: **Time period** (Today / This week / This month / This year / All time) and **Show** (All transactions / Sales / Purchases / Expenses / Creditor Payments). The two combine — e.g. "This month · Purchases."
-- Type options in the filter are color-coded with a small dot (green = Sales, blue = Purchases, red = Expenses, bright green = Creditor Payments), reusing the same color semantics as the rest of the app rather than introducing new meaning. Creditor Payments gets its own bucket rather than folding into Sales, so debt collection never inflates the Sales figure — Details column reads e.g. "Payment received — J. Banda" so it's unambiguous even in the combined "All transactions" view.
-- Credit sales never appear in the Cash Book at all — no cash or cash-equivalent moved, so there's nothing to log here. They still appear in Recent Transactions on the Dashboard, and in Charts as revenue, via the underlying `Sale` record.
-- When a type filter narrows the view to one side of the book, the Balance column relabels itself (e.g. "Sales") and tracks a running total of just that type, rather than showing a Dr-minus-Cr figure that would no longer represent the shop's actual cash position.
-- Rows alternate between the card color and a barely-lighter shade (zebra striping) to aid line-tracking across the row, deliberately subtle rather than a hard-contrast stripe — no borders needed between rows as a result.
+**Interaction pattern (Money in and out)** — the cash book, kept in the usual five columns (the owner chose this over a simplified day-by-day view, step 5):
+- **Header** (green): one gold filter button ("This week · Everything") and three figures — **Cash in**, **Cash out**, **Balance** (the closing balance). With one kind of money chosen, only its own figure shows.
+- **Filter** sheet, "What do you want to see?": **When** — Today · This week (last 7 days) · This month (from the 1st) · This year · All time; **Show** — Everything · Sales · People paying back · Stock bought · Expenses. Big plain buttons, then **Show**.
+- **Table**: Date · Details · In · Out · Balance, oldest first (newest at the bottom, where it opens), striped rows, money in green, money out red, a dash in the empty column. Amounts have no "K" in the cells; the headings say kwacha. Upright, the date is "19 Dec" with the time under it; turned sideways the same table uses full words ("Sat 19 Dec, 07:40", "Cash in (K)") and keeps clear of the camera cut-out.
+- **Details** in plain words: "Cash sale · Bread ×3", "Airtel Money sale · 5 things", "Stock · Rice 2kg ×10 · mobile money", "ZESCO · units for fridge", "Mutale Banda paid you".
+- **Opening balance** row on top: everything before the period (sales and customer payments in, minus stock and expenses), so a week no longer starts from K0. **Totals** row at the bottom: total in, total out, closing balance. With one kind chosen there is no opening row and the last column is a plain running total ("Total").
+- What counts is unchanged: pay-later sales are left out until the person pays; customer payments are money in but not sales; forgiven debts never appear. Mobile money is included, like before — the book is all the shop's money, not just the drawer.
+- No undo here: each line is undone where it was made (Sell, Buy stock, Expenses, Who owes me).
 
 **Interaction pattern (Buy stock)** — replaces Outgoings › Purchases:
 - **"What did you buy?"** — "Find an item" searches by name; the barcode icon scans. Below it, **Your items** (most-used first, then by name, up to 10), each row showing "Last time K12 each · you have 40". Tap a row → a sheet: **"How many did you buy?"** (− / number / +) and **"What did one cost?"** (pre-filled with last time's cost), with the total worked out live → **Add**. Restocking is bulk, so it asks for a number rather than adding one per tap.
