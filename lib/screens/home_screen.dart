@@ -7,11 +7,11 @@ import '../widgets/kit.dart';
 import 'buy_stock_screen.dart';
 import 'cash_book_screen.dart';
 import 'charts_screen.dart';
-import 'creditors_screen.dart';
 import 'expenses_screen.dart';
 import 'inventory_screen.dart';
 import 'profile_screen.dart';
 import 'sell_screen.dart';
+import 'who_owes_me_screen.dart';
 
 /// Home: the shop's name, what was sold today, and one big tile per job.
 /// Replaces the old dashboard, bottom tabs and New Sale button.
@@ -118,7 +118,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             icon: PhosphorIconsDuotone.handCoins,
                             label: 'Who owes me',
                             sublabel: _owed > 0 ? '${fmtZMW(_owed)} owed' : null,
-                            onTap: () => _open(const CreditorsScreen()),
+                            onTap: () => _open(const WhoOwesMeScreen()),
                           ),
                         ),
                         const SizedBox(width: 12),

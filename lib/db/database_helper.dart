@@ -60,12 +60,14 @@ class PurchaseSummary {
 
 /// One entry in a creditor's mini-statement.
 class CreditorTimelineEntry {
+  final int? id; // row id in sales / creditor_payments / creditor_write_offs
   final DateTime timestamp;
   final String type; // credit_sale | payment | write_off
   final double amount;
   final String detail;
 
   CreditorTimelineEntry({
+    this.id,
     required this.timestamp,
     required this.type,
     required this.amount,
@@ -552,21 +554,19 @@ class DatabaseHelper {
   /// filter: all | owing | paid | written_off
   Future<List<Creditor>> getCreditors({String filter = 'all'}) async {
     final db = await database;
-    List<Map<String, dynamic>> rows;
+    // Sorted by SQLite: the rows sqflite returns are read-only, so sorting
+    // them in Dart crashed as soon as there were two or more people.
+    const order = 'amount_owed DESC, name COLLATE NOCASE ASC';
+    final List<Map<String, dynamic>> rows;
     if (filter == 'owing') {
-      rows = await db.query('creditors', where: "status IN ('open','partial')");
+      rows = await db.query('creditors', where: "status IN ('open','partial')", orderBy: order);
     } else if (filter == 'paid') {
-      rows = await db.query('creditors', where: "status = 'paid'");
+      rows = await db.query('creditors', where: "status = 'paid'", orderBy: order);
     } else if (filter == 'written_off') {
-      rows = await db.query('creditors', where: "status = 'written_off'");
+      rows = await db.query('creditors', where: "status = 'written_off'", orderBy: order);
     } else {
-      rows = await db.query('creditors');
+      rows = await db.query('creditors', orderBy: order);
     }
-    rows.sort((a, b) {
-      final ao = (a['amount_owed'] as num).toDouble();
-      final bo = (b['amount_owed'] as num).toDouble();
-      return bo.compareTo(ao);
-    });
     return rows.map((m) => Creditor.fromMap(m)).toList();
   }
 
@@ -588,8 +588,10 @@ class DatabaseHelper {
   /// Reduces the balance. Sets status to 'paid'/'written_off' only when
   /// the balance is fully cleared by this action; otherwise the status
   /// (open/partial) is left as-is so the card stays active.
-  Future<void> _settleBalance(int creditorId, double amount, {required bool isWriteOff, String? note}) async {
+  /// Returns the id of the payment or write-off row it adds.
+  Future<int> _settleBalance(int creditorId, double amount, {required bool isWriteOff, String? note}) async {
     final db = await database;
+    late int id;
     await db.transaction((txn) async {
       final rows = await txn.query('creditors', where: 'id = ?', whereArgs: [creditorId]);
       final creditor = Creditor.fromMap(rows.first);
@@ -615,27 +617,83 @@ class DatabaseHelper {
       );
 
       if (isWriteOff) {
-        await txn.insert('creditor_write_offs', {
+        id = await txn.insert('creditor_write_offs', {
           'creditor_id': creditorId,
           'amount': amount,
           'timestamp': DateTime.now().toIso8601String(),
           'note': note,
         });
       } else {
-        await txn.insert('creditor_payments', {
+        id = await txn.insert('creditor_payments', {
           'creditor_id': creditorId,
           'amount': amount,
           'timestamp': DateTime.now().toIso8601String(),
         });
       }
     });
+    return id;
   }
 
-  Future<void> logCreditorPayment(int creditorId, double amount) =>
+  Future<int> logCreditorPayment(int creditorId, double amount) =>
       _settleBalance(creditorId, amount, isWriteOff: false);
 
-  Future<void> logCreditorWriteOff(int creditorId, double amount, {String? note}) =>
+  Future<int> logCreditorWriteOff(int creditorId, double amount, {String? note}) =>
       _settleBalance(creditorId, amount, isWriteOff: true, note: note);
+
+  /// Undoes a payment ([writeOff] false) or a forgiven amount ([writeOff]
+  /// true): deletes the row and puts the amount back on the customer's
+  /// tab. The tab is "partial" if other payments or forgiven amounts are
+  /// left, otherwise "open".
+  Future<void> undoSettlement(int rowId, {required bool writeOff}) async {
+    final db = await database;
+    final table = writeOff ? 'creditor_write_offs' : 'creditor_payments';
+    await db.transaction((txn) async {
+      final rows = await txn.query(table, where: 'id = ?', whereArgs: [rowId]);
+      if (rows.isEmpty) return;
+      final creditorId = rows.first['creditor_id'] as int;
+      final amount = (rows.first['amount'] as num).toDouble();
+      await txn.delete(table, where: 'id = ?', whereArgs: [rowId]);
+      final left = await txn.rawQuery(
+        'SELECT (SELECT COUNT(*) FROM creditor_payments WHERE creditor_id = ?) + '
+        '(SELECT COUNT(*) FROM creditor_write_offs WHERE creditor_id = ?) AS n',
+        [creditorId, creditorId],
+      );
+      final status = (left.first['n'] as int) > 0 ? CreditorStatus.partial : CreditorStatus.open;
+      await txn.rawUpdate(
+        'UPDATE creditors SET amount_owed = amount_owed + ?, status = ? WHERE id = ?',
+        [amount, creditorStatusToStr(status), creditorId],
+      );
+    });
+  }
+
+  /// When the money a customer owes now started: the oldest pay-later
+  /// sale that their payments and forgiven amounts have not yet covered
+  /// (oldest debts are paid off first). Null if they owe nothing.
+  Future<DateTime?> getOwingSince(int creditorId) async {
+    final db = await database;
+    final c = await getCreditorById(creditorId);
+    if (c == null || c.amountOwed <= 0.005) return null;
+    final settled = await db.rawQuery(
+      'SELECT COALESCE((SELECT SUM(amount) FROM creditor_payments WHERE creditor_id = ?), 0) + '
+      'COALESCE((SELECT SUM(amount) FROM creditor_write_offs WHERE creditor_id = ?), 0) AS s',
+      [creditorId, creditorId],
+    );
+    var covered = (settled.first['s'] as num).toDouble();
+    final sales = await db.query(
+      'sales',
+      columns: ['timestamp', 'total_amount'],
+      where: 'creditor_id = ?',
+      whereArgs: [creditorId],
+      orderBy: 'timestamp ASC',
+    );
+    for (final r in sales) {
+      covered -= (r['total_amount'] as num).toDouble();
+      if (covered < -0.005) return DateTime.parse(r['timestamp'] as String);
+    }
+    // Owes money but no sale explains it (e.g. an old balance): use the
+    // day the customer was added.
+    return c.createdAt;
+  }
 
   /// Full mini-statement for a creditor: credit sales, payments, write-offs,
   /// merged and sorted chronologically (most recent first).
@@ -650,9 +708,11 @@ class DatabaseHelper {
       final itemNames = <String>[];
       for (final l in lineRows) {
         final item = await getItemById(l['item_id'] as int);
-        itemNames.add('${l['quantity']}x ${item?.name ?? 'item'}');
+        final q = l['quantity'] as int;
+        itemNames.add(q > 1 ? '${item?.name ?? 'Item'} ×$q' : (item?.name ?? 'Item'));
       }
       entries.add(CreditorTimelineEntry(
+        id: sale.id,
         timestamp: sale.timestamp,
         type: 'credit_sale',
         amount: sale.totalAmount,
@@ -664,6 +724,7 @@ class DatabaseHelper {
     for (final p in paymentRows) {
       final pay = CreditorPayment.fromMap(p);
       entries.add(CreditorTimelineEntry(
+        id: pay.id,
         timestamp: pay.timestamp,
         type: 'payment',
         amount: pay.amount,
@@ -675,6 +736,7 @@ class DatabaseHelper {
     for (final w in writeOffRows) {
       final wo = CreditorWriteOff.fromMap(w);
       entries.add(CreditorTimelineEntry(
+        id: wo.id,
         timestamp: wo.timestamp,
         type: 'write_off',
         amount: wo.amount,

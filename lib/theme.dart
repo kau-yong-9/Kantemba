@@ -342,3 +342,17 @@ String fmtTime(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.t
 
 /// An amount for an input box, without "K" or commas: 12 → "12", 9.5 → "9.50".
 String plainAmount(double v) => v == v.roundToDouble() ? v.toInt().toString() : v.toStringAsFixed(2);
+
+/// A day in plain words: "today", "yesterday", "12 Dec", or "12 Dec 2025"
+/// when it isn't this year. Lower-case so it reads well after "since".
+String fmtDay(DateTime d) {
+  final now = DateTime.now();
+  final day = DateTime(d.year, d.month, d.day);
+  final today = DateTime(now.year, now.month, now.day);
+  final diff = today.difference(day).inDays;
+  if (diff == 0) return 'today';
+  if (diff == 1) return 'yesterday';
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  final s = '${d.day} ${months[d.month - 1]}';
+  return d.year == now.year ? s : '$s ${d.year}';
+}
