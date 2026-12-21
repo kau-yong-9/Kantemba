@@ -4,6 +4,8 @@ import 'package:http/http.dart' as http;
 import '../theme.dart';
 import '../models/item.dart';
 import '../db/database_helper.dart';
+import 'barcode_scanner_sheet.dart';
+import 'kit.dart';
 
 /// Opt-in, non-blocking product name lookup for an unrecognized barcode
 /// (blueprint section 3's one deliberate offline-first exception). Tries a
@@ -27,11 +29,10 @@ Future<String?> _lookupProductName(String barcode) async {
   return null;
 }
 
-/// The "New item" bottom sheet: name, sell price, qty — and cost price too
-/// when [includeCost] is true (Purchases, where a purchase establishes the
-/// item's cost for the first time). Saves to Inventory and returns the
-/// created Item plus the quantity received, so the caller can add it to
-/// the current cart in the same motion.
+/// The "New item" bottom sheet: name, sell price, how many — and what one
+/// cost when [includeCost] is true. Saves to My stock and returns the
+/// created Item plus the quantity, so the caller can add it to the current
+/// basket in the same motion.
 ///
 /// With [saveStock] false the item is saved with no stock: the caller adds
 /// the quantity itself (Buy stock does, through the purchase), so it is
@@ -46,132 +47,336 @@ Future<({Item item, int qty})?> showNewItemSheet(
   return showModalBottomSheet<({Item item, int qty})>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: KColors.card,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-    builder: (ctx) => _NewItemSheetContent(barcode: barcode, name: name, includeCost: includeCost, saveStock: saveStock),
+    useSafeArea: true, // the full form is tall: stay below the camera
+    builder: (_) => _ItemSheet(barcode: barcode, name: name, includeCost: includeCost, saveStock: saveStock),
   );
 }
 
-class _NewItemSheetContent extends StatefulWidget {
-  final String? barcode;
-  final bool includeCost;
-  final bool saveStock;
-  final String? name;
-  const _NewItemSheetContent({this.barcode, this.name, required this.includeCost, required this.saveStock});
-
-  @override
-  State<_NewItemSheetContent> createState() => _NewItemSheetContentState();
+/// The same sheet for an item already in My stock. Returns the saved item.
+Future<Item?> showEditItemSheet(BuildContext context, Item item) async {
+  final r = await showModalBottomSheet<({Item item, int qty})>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true, // the full form is tall: stay below the camera
+    builder: (_) => _ItemSheet(existing: item, includeCost: true, saveStock: true),
+  );
+  return r?.item;
 }
 
-class _NewItemSheetContentState extends State<_NewItemSheetContent> {
-  final nameCtrl = TextEditingController();
-  final costCtrl = TextEditingController();
-  final sellCtrl = TextEditingController();
-  final qtyCtrl = TextEditingController(text: '1');
+class _ItemSheet extends StatefulWidget {
+  final Item? existing;
+  final String? barcode;
+  final String? name;
+  final bool includeCost;
+  final bool saveStock;
+  const _ItemSheet({this.existing, this.barcode, this.name, required this.includeCost, required this.saveStock});
+
+  @override
+  State<_ItemSheet> createState() => _ItemSheetState();
+}
+
+class _ItemSheetState extends State<_ItemSheet> {
+  late final Item? _old = widget.existing;
+  late final _name = TextEditingController(text: _old?.name ?? widget.name?.trim() ?? '');
+  late final _sell = TextEditingController(text: _old == null ? '' : plainAmount(_old!.sellPrice));
+  late final _cost =
+      TextEditingController(text: _old == null || _old!.costPrice <= 0 ? '' : plainAmount(_old!.costPrice));
+  // Selling or buying right now: at least one. Counting stock: ask.
+  late final _qty = TextEditingController(
+      text: _old != null ? '${_old!.stockQty}' : (widget.includeCost && widget.saveStock ? '' : '1'));
+  late final _warnAt = TextEditingController(text: '${_old?.lowStockThreshold ?? 5}');
+  late final _barcode = TextEditingController(text: _old?.barcode ?? widget.barcode ?? '');
+
+  // Tapping a number box selects what's in it, so typing replaces it.
+  late final _focus = {
+    for (final c in [_sell, _cost, _qty, _warnAt]) c: _selectAllOnFocus(c),
+  };
+
+  final Map<TextEditingController, String?> _errors = {};
+  final _keys = <TextEditingController, GlobalKey>{};
   bool _looking = false;
+  bool _saving = false;
+
+  /// Buy stock: the cost is what was just paid, so it can't be skipped.
+  bool get _buying => !widget.saveStock;
+
+  FocusNode _selectAllOnFocus(TextEditingController c) {
+    final f = FocusNode();
+    f.addListener(() {
+      if (f.hasFocus) c.selection = TextSelection(baseOffset: 0, extentOffset: c.text.length);
+    });
+    return f;
+  }
 
   @override
   void initState() {
     super.initState();
-    if (widget.name != null && widget.name!.trim().isNotEmpty) nameCtrl.text = widget.name!.trim();
-    if (widget.barcode != null) {
-      _looking = true;
-      _lookupProductName(widget.barcode!).then((name) {
-        if (!mounted) return;
-        setState(() {
-          if (name != null) nameCtrl.text = name;
-          _looking = false;
-        });
-      });
-    }
-  }
-
-  Future<void> _save() async {
-    final name = nameCtrl.text.trim();
-    final sell = double.tryParse(sellCtrl.text) ?? 0;
-    final cost = double.tryParse(costCtrl.text) ?? 0;
-    final qty = int.tryParse(qtyCtrl.text) ?? 1;
-    if (name.isEmpty || sell <= 0 || qty <= 0) return;
-
-    final newItem = Item(
-      name: name,
-      barcode: widget.barcode,
-      costPrice: cost,
-      sellPrice: sell,
-      stockQty: widget.saveStock ? qty : 0,
-    );
-    final id = await DatabaseHelper.instance.insertItem(newItem);
-    if (mounted) {
-      Navigator.pop(context, (item: newItem.copyWith(id: id), qty: qty));
-    }
+    if (_old == null && widget.barcode != null) _lookUp(widget.barcode!);
   }
 
   @override
+  void dispose() {
+    for (final f in _focus.values) {
+      f.dispose();
+    }
+    for (final c in [_name, _sell, _cost, _qty, _warnAt, _barcode]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _lookUp(String code) async {
+    setState(() => _looking = true);
+    final name = await _lookupProductName(code);
+    if (!mounted) return;
+    setState(() {
+      _looking = false;
+      // Never write over a name the person has already typed.
+      if (name != null && _name.text.trim().isEmpty) _name.text = name;
+    });
+  }
+
+  Future<void> _scan() async {
+    final code = await Navigator.push<String?>(
+      context,
+      MaterialPageRoute(builder: (_) => const BarcodeScannerScreen()),
+    );
+    if (code == null || !mounted) return;
+    setState(() {
+      _barcode.text = code;
+      _errors[_barcode] = null;
+    });
+    if (_name.text.trim().isEmpty) _lookUp(code);
+  }
+
+  double? _money(TextEditingController c) => double.tryParse(c.text.replaceAll(',', '').trim());
+  int? _count(TextEditingController c) => int.tryParse(c.text.trim());
+
+  void _step(int by) {
+    setState(() {
+      _qty.text = '${((_count(_qty) ?? 0) + by).clamp(_buying ? 1 : 0, 99999)}';
+      _errors[_qty] = null;
+    });
+  }
+
+  /// The box that needs fixing can be scrolled away or behind the keyboard;
+  /// bring it into view, or the button seems to do nothing.
+  void _showFirstError() {
+    FocusScope.of(context).unfocus();
+    final first = _errors.entries.firstWhere((e) => e.value != null).key;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final box = _keys[first]?.currentContext;
+      if (box != null) {
+        Scrollable.ensureVisible(box, alignment: 0.3, duration: const Duration(milliseconds: 250));
+      }
+    });
+  }
+
+  Future<void> _save() async {
+    if (_saving) return;
+    final db = DatabaseHelper.instance;
+    final name = _name.text.trim();
+    final sell = _money(_sell);
+    final cost = _money(_cost);
+    final qty = _count(_qty);
+    final warnAt = _count(_warnAt);
+    final code = _barcode.text.trim();
+    // A count can already be below zero (sold more than was counted in);
+    // leaving it as it is must not block changing the price.
+    final qtyOk = qty != null && (qty >= (_buying ? 1 : 0) || qty == _old?.stockQty);
+
+    setState(() {
+      _errors
+        ..clear()
+        ..addAll({
+          if (name.isEmpty) _name: 'Type the name, like Sugar 1kg',
+          if (sell == null || sell <= 0) _sell: 'Type the price, like 15',
+          if (widget.includeCost &&
+              (_buying ? (cost == null || cost <= 0) : (_cost.text.trim().isNotEmpty && (cost == null || cost < 0))))
+            _cost: 'Type what one cost, like 12',
+          if (!qtyOk) _qty: _buying ? 'Type how many, like 10' : 'Type how many, like 10. Type 0 if you have none.',
+          if (_old != null && (warnAt == null || warnAt < 0)) _warnAt: 'Type a number, like 5',
+        });
+    });
+    if (_errors.isNotEmpty) return _showFirstError();
+
+    _saving = true;
+    try {
+      if (code.isNotEmpty) {
+        final other = await db.getItemByBarcode(code);
+        if (!mounted) return;
+        if (other != null && other.id != _old?.id) {
+          setState(() => _errors[_barcode] = '${other.name} already has this barcode.');
+          return _showFirstError();
+        }
+      }
+      final item = Item(
+        id: _old?.id,
+        name: name,
+        barcode: code.isEmpty ? null : code,
+        costPrice: cost ?? 0,
+        sellPrice: sell!,
+        stockQty: widget.saveStock ? qty! : 0,
+        lowStockThreshold: _old != null ? warnAt! : (await db.getBusiness()).lowStockThresholdDefault,
+        usageCount: _old?.usageCount ?? 0,
+        createdAt: _old?.createdAt,
+      );
+      var id = _old?.id;
+      if (id == null) {
+        id = await db.insertItem(item);
+      } else {
+        await db.updateItem(item);
+      }
+      if (mounted) Navigator.pop(context, (item: item.copyWith(id: id), qty: qty!));
+    } finally {
+      _saving = false;
+    }
+  }
+
+  // ----------------------------------------------------------------- build
+
+  @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(
-        left: 20,
-        right: 20,
-        top: 20,
-        bottom: 28 + MediaQuery.of(context).viewInsets.bottom,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('New item', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: KColors.textPrimary)),
-          if (widget.barcode != null) ...[
-            const SizedBox(height: 4),
-            Text('Barcode: ${widget.barcode}', style: const TextStyle(color: KColors.textSecondary, fontSize: 12)),
-          ],
-          if (_looking) ...[
-            const SizedBox(height: 10),
-            const Row(
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(20, 0, 20, 16 + MediaQuery.of(context).viewInsets.bottom),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
               children: [
-                SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: KColors.greenBright)),
-                SizedBox(width: 8),
-                Text('Looking up product name…', style: TextStyle(color: KColors.textSecondary, fontSize: 12)),
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(_old == null ? 'New item' : 'Change ${_old!.name}', style: KText.title),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Close without saving',
+                  icon: const KIcon(PhosphorIconsBold.x, color: KColors.muted, size: 22),
+                  onPressed: () => Navigator.pop(context),
+                ),
               ],
             ),
-          ],
-          const SizedBox(height: 16),
-          _field('Name', nameCtrl),
-          const SizedBox(height: 10),
-          if (widget.includeCost) ...[
-            _field('Cost price (K)', costCtrl, numeric: true),
-            const SizedBox(height: 10),
-          ],
-          _field('Sell price (K)', sellCtrl, numeric: true),
-          const SizedBox(height: 10),
-          _field('Quantity received', qtyCtrl, numeric: true),
-          const SizedBox(height: 18),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: KColors.green,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            Flexible(
+                child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Inside the box, so the form doesn't jump when the look-up ends.
+                  _question('What is it called?', _name,
+                      capitalise: true, placeholder: _looking ? 'Looking for the name…' : null),
+                  _question('What do you sell one for?', _sell, money: true),
+                  if (widget.includeCost)
+                    _question('What did one cost you?', _cost,
+                        money: true,
+                        hint: _buying || (_old?.costPrice ?? 0) > 0 ? null : "Leave it empty if you don't know."),
+                  _howMany(),
+                  if (_old != null) _question('Warn me when this many are left', _warnAt, number: true),
+                  _question('Barcode, if it has one', _barcode,
+                      number: true,
+                      suffix: IconButton(
+                        tooltip: 'Scan the barcode',
+                        icon: const KIcon(PhosphorIconsDuotone.barcode),
+                        onPressed: _scan,
+                      )),
+                ],
               ),
-              onPressed: _save,
-              child: const Text('Save & add', style: TextStyle(fontWeight: FontWeight.w700, color: Colors.white)),
-            ),
-          ),
-        ],
+            )),
+            const SizedBox(height: 16),
+            // Always in view, however long the form or tall the keyboard.
+            KPrimaryButton(label: _old == null ? 'Add' : 'Save', onPressed: _save),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _field(String label, TextEditingController ctrl, {bool numeric = false}) {
+  Widget _label(String text) => Padding(
+        padding: const EdgeInsets.only(top: 18, bottom: 8),
+        child: ExcludeSemantics(child: Text(text, style: KText.tile.copyWith(fontSize: 17))),
+      );
+
+  Widget _question(
+    String text,
+    TextEditingController ctrl, {
+    bool money = false,
+    bool number = false,
+    bool capitalise = false,
+    String? hint,
+    String? placeholder,
+    Widget? suffix,
+  }) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      key: _keys.putIfAbsent(ctrl, GlobalKey.new),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(label, style: const TextStyle(fontSize: 12, color: KColors.textSecondary, fontWeight: FontWeight.w600)),
-        const SizedBox(height: 6),
-        TextField(
-          controller: ctrl,
-          keyboardType: numeric ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
-          style: const TextStyle(color: KColors.textPrimary, fontWeight: FontWeight.w600),
+        _label(text),
+        Semantics(
+          label: money ? '$text In kwacha' : text,
+          child: TextField(
+            controller: ctrl,
+            focusNode: _focus[ctrl],
+            keyboardType: money
+                ? const TextInputType.numberWithOptions(decimal: true)
+                : (number ? TextInputType.number : TextInputType.text),
+            textCapitalization: capitalise ? TextCapitalization.sentences : TextCapitalization.none,
+            style: money ? KText.money(size: 28) : KText.body.copyWith(fontSize: 18),
+            onChanged: (_) => setState(() => _errors[ctrl] = null),
+            decoration: InputDecoration(
+              prefixIcon: money ? kMoneyPrefix : null,
+              prefixIconConstraints: money ? kMoneyPrefixConstraints : null,
+              suffixIcon: suffix,
+              hintText: placeholder,
+              helperText: hint,
+              helperMaxLines: 2,
+              errorText: _errors[ctrl],
+              errorMaxLines: 3,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _howMany() {
+    final text = _buying ? 'How many did you buy?' : 'How many do you have?';
+    Widget button(String tip, Object icon, int by) => IconButton.outlined(
+          tooltip: tip,
+          iconSize: 24,
+          constraints: const BoxConstraints(minWidth: 56, minHeight: 56),
+          icon: KIcon(icon, color: KColors.ink),
+          onPressed: () => _step(by),
+        );
+    return Column(
+      key: _keys.putIfAbsent(_qty, GlobalKey.new),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _label(text),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            button('One less', PhosphorIconsBold.minus, -1),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Semantics(
+                label: text,
+                child: TextField(
+                  controller: _qty,
+                  focusNode: _focus[_qty],
+                  keyboardType: TextInputType.number,
+                  textAlign: TextAlign.center,
+                  style: KText.money(size: 28),
+                  onChanged: (_) => setState(() => _errors[_qty] = null),
+                  decoration: InputDecoration(errorText: _errors[_qty], errorMaxLines: 3),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            button('One more', PhosphorIconsBold.plus, 1),
+          ],
         ),
       ],
     );

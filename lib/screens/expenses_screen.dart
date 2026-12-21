@@ -101,6 +101,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
       ..showSnackBar(SnackBar(
         content: Text('Saved. ${expenseCategoryLabel(c)} ${fmtZMW(amount)}.'),
         duration: const Duration(seconds: 6),
+        persist: false, // messages with a button otherwise stay up for good
         action: SnackBarAction(label: 'Undo', onPressed: () => _undoNow(id)),
       ));
     _load();

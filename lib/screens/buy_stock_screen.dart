@@ -162,6 +162,7 @@ class _BuyStockScreenState extends State<BuyStockScreen> {
       ..showSnackBar(SnackBar(
         content: Text('Saved. ${fmtZMW(total)} of stock added to My stock.'),
         duration: const Duration(seconds: 6),
+        persist: false, // messages with a button otherwise stay up for good
         action: SnackBarAction(label: 'Undo', onPressed: () => _undoNow(id)),
       ));
     _load();

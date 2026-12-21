@@ -270,6 +270,7 @@ class _CustomerScreenState extends State<CustomerScreen> {
       ..showSnackBar(SnackBar(
         content: Text(text),
         duration: Duration(seconds: action == null ? 4 : 6),
+        persist: false, // messages with a button otherwise stay up for good
         action: action,
       ));
   }

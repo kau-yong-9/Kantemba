@@ -143,7 +143,7 @@ Dashboard (home)
 
 ## 7. Design system
 
-> **Redesign in progress (Dec 2026).** The app is moving to a light "Market green and gold" look with big, plain-language task tiles for traders who are not tech-savvy. Built step by step: 1) theme, font, icons ✅ · 2) Home + Sell ✅ · 3) Buy stock + Expenses ✅ · 4) Who owes me ✅ · 5) Money in and out ✅ · 6) My stock · 7) First-time setup · 8) How's business. The interaction patterns further below describe the *old* screens and are replaced as each step lands.
+> **Redesign in progress (Dec 2026).** The app is moving to a light "Market green and gold" look with big, plain-language task tiles for traders who are not tech-savvy. Built step by step: 1) theme, font, icons ✅ · 2) Home + Sell ✅ · 3) Buy stock + Expenses ✅ · 4) Who owes me ✅ · 5) Money in and out ✅ · 6) My stock ✅ · 7) First-time setup · 8) How's business. The interaction patterns further below describe the *old* screens and are replaced as each step lands.
 
 **Color tokens** (`lib/theme.dart` → `KColors`)
 | Token | Hex | Use |
@@ -182,7 +182,7 @@ The old dark-theme names (`bg`, `card`, `green`, `greenBright`, `red`, `blue`, `
 - A **"N items running low"** banner (white, gold border) appears only when something is at or below its low-stock level; tapping it opens My stock.
 - Task tiles: **Sell** is the largest and the only gold one ("Someone is buying"), then **Buy stock**, **Expenses**, **Who owes me** (shows "K… owed" when anyone owes), **My stock**. Below them two plain rows: **Money in and out** and **How's business**.
 - Pull down to refresh; Home also refreshes whenever you come back to it.
-- Until their own steps land, My stock / How's business open the old screens inside a plain app bar.
+- Until its own step lands, How's business opens the old screen inside a plain app bar.
 
 **Interaction pattern (Sell)** — one screen, four steps, replaces New Sale and the separate New Credit Sale screen (removed in step 4 — Pay later is now the only way to give credit):
 1. **"What are they buying?"** — big tiles of the usual items (most-sold first by `usage_count`, then the rest by name, up to 12). Each tap adds one; a count badge and green outline show what is in the basket, and a minus button takes one off. "Find another item" searches by name or barcode; the barcode icon opens the scanner; an unknown barcode or a name that finds nothing offers **Add a new item** (same new-item sheet as before), which also adds it to the basket. The basket line ("3 things in the basket · See all") and the gold **Next · K75** button are pinned at the bottom so the tiles never move while someone taps quickly. See all opens a sheet with + / − per line.
@@ -220,6 +220,16 @@ The old dark-theme names (`bg`, `card`, `green`, `greenBright`, `red`, `blue`, `
 - **They paid / Forgive**: a sheet with an **All of it · K85** tile or a typed amount (never more than they owe: "That's more than they owe (K85)."). Forgive explains "Only do this if you will never get this money back." and its button is red.
 - **Undo**: the saved message has Undo (no question asked), and every payment or forgiven amount in the history has an Undo button that asks first ("The K60 goes back on what Mutale owes you."). Undo deletes the row and adds the amount back; the tab becomes `partial` if other payments remain, otherwise `open`. Pay-later sales are undone from the Sell flow, not here.
 - Payments still land in the money book as money in (not as sales); forgiven amounts still count against profit.
+
+**Interaction pattern (My stock)** — replaces Inventory (step 6). No schema change.
+- **List**: "Find an item" (name or barcode number; the barcode icon scans), then **Running low (n)** — fewest left first, with a warning sign so it never relies on colour, at most 5 until "Show all" is tapped — then **All items (n)** by name. Each row: name, "Sells for K30", "3 left" or "None left". Low items also stay in the full list.
+- Tap a row to **change** it: what it's called, what you sell one for, what one cost, **How many do you have?** (− / number / +, for a fresh count), "Warn me when this many are left", barcode. Changing the count here only corrects the number: it is not a purchase and adds nothing to Money in and out.
+- Gold **Add new item** is pinned at the bottom; if a search found nothing, the typed name is carried over. Scanning a known barcode opens that item; an unknown one opens New item with the barcode filled in.
+- **One item sheet** (`lib/widgets/new_item_sheet.dart`) serves My stock, Sell and Buy stock. Sell leaves out the cost. Buy stock asks "How many did you buy?", requires the cost, and saves the item with no stock because the purchase adds it. Elsewhere the cost can be left empty (saved as 0, so profit on that item looks too high until it is bought or changed). Wrong or empty boxes say what to type; a barcode another item already has is refused by name. **Add / Save** stays in view above the keyboard.
+- The product name is still looked up online from the barcode (Open Food Facts, 3 seconds at most) and never replaces a name already typed.
+- New items take the shop's own low-stock level from Settings (before, they always got 5).
+- Items can't be deleted yet: past sales point at them.
+- "Saved … Undo" messages (Buy stock, Expenses, Who owes me) set `persist: false`: current Flutter otherwise keeps a message with a button on screen for good.
 
 **Interaction pattern (Charts)**:
 - Top bar is minimal — back chevron, "Charts" title with a trending-up icon in bright green, no clutter — since the screen's own headline number is the focal point, not the chrome.

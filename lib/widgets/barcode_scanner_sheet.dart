@@ -121,7 +121,9 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
             ),
 
           SafeArea(
-            child: Padding(
+            child: Container(
+              // The Stack stretches this to full height: keep the buttons on top.
+              alignment: Alignment.topCenter,
               padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
@@ -156,7 +158,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
                   const SizedBox(height: 14),
                   TextButton(
                     onPressed: () => Navigator.pop(context, null),
-                    child: const Text('Search instead', style: TextStyle(color: KColors.greenBright, fontWeight: FontWeight.w700)),
+                    child: const Text('Search instead', style: TextStyle(color: KColors.gold, fontWeight: FontWeight.w700)),
                   ),
                 ],
               ),
@@ -270,7 +272,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
             const SizedBox(height: 6),
             TextButton(
               onPressed: () => Navigator.pop(context, null),
-              child: const Text('Search instead', style: TextStyle(color: KColors.greenBright, fontWeight: FontWeight.w700)),
+              child: const Text('Search instead', style: TextStyle(color: KColors.gold, fontWeight: FontWeight.w700)),
             ),
           ],
         ),
@@ -305,7 +307,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
             const SizedBox(height: 11),
             TextButton(
               onPressed: () => Navigator.pop(context, null),
-              child: const Text('Search instead', style: TextStyle(color: KColors.greenBright, fontWeight: FontWeight.w700)),
+              child: const Text('Search instead', style: TextStyle(color: KColors.gold, fontWeight: FontWeight.w700)),
             ),
           ],
         ),

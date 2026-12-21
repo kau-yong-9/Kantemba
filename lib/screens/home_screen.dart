@@ -8,7 +8,7 @@ import 'buy_stock_screen.dart';
 import 'cash_book_screen.dart';
 import 'charts_screen.dart';
 import 'expenses_screen.dart';
-import 'inventory_screen.dart';
+import 'my_stock_screen.dart';
 import 'profile_screen.dart';
 import 'sell_screen.dart';
 import 'who_owes_me_screen.dart';
@@ -126,7 +126,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           child: KTile(
                             icon: PhosphorIconsDuotone.stack,
                             label: 'My stock',
-                            onTap: () => _open(_old('My stock', const InventoryBody())),
+                            onTap: () => _open(const MyStockScreen()),
                           ),
                         ),
                       ],
@@ -200,14 +200,14 @@ class _HomeScreenState extends State<HomeScreen> {
     return Semantics(
       button: true,
       label: '$text. Open My stock',
-      onTap: () => _open(_old('My stock', const InventoryBody())),
+      onTap: () => _open(const MyStockScreen()),
       excludeSemantics: true,
       child: Material(
         color: KColors.surface,
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
-          onTap: () => _open(_old('My stock', const InventoryBody())),
+          onTap: () => _open(const MyStockScreen()),
           child: Container(
             constraints: const BoxConstraints(minHeight: 56),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
