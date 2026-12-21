@@ -230,6 +230,54 @@ class KField extends StatelessWidget {
   }
 }
 
+/// A small pick-one button, e.g. "This week". The chosen one is dark green
+/// with a check mark, and is announced as selected.
+class KChoice extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  const KChoice({super.key, required this.label, required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: Material(
+        color: selected ? KColors.header : KColors.tile,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (selected) ...[
+                  const KIcon(PhosphorIconsBold.check, color: KColors.headerText, size: 16),
+                  const SizedBox(width: 6),
+                ],
+                Text(
+                  label,
+                  style: KText.body.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: selected ? KColors.headerText : KColors.ink,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Round count shown on a tile, e.g. how many of an item are in the basket.
 class KCountBadge extends StatelessWidget {
   final int count;

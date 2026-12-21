@@ -882,105 +882,51 @@ class DatabaseHelper {
     return (result.first['total'] as num).toDouble();
   }
 
-  // ==================== CHARTS ====================
+  // ==================== HOW'S BUSINESS ====================
 
-  /// Aggregated figures for the Charts screen over [start, end).
-  /// type: all | sales | purchases | expenses (mirrors the segmented control;
-  /// "all" uses revenue as the headline metric, per blueprint).
-  Future<ChartAggregate> getChartAggregate({
-    required DateTime start,
-    required DateTime end,
-  }) async {
+  /// Sales, costs and profit from [start] up to (not including) [end].
+  /// Pay-later sales count as sold on the day; the cost of an item is what
+  /// it costs now, because a sale doesn't record its cost.
+  Future<BusinessSummary> getBusinessSummary(DateTime start, DateTime end) async {
     final db = await database;
-    final startStr = start.toIso8601String();
-    final endStr = end.toIso8601String();
-
-    final salesRows = await db.query('sales', where: 'timestamp >= ? AND timestamp <= ?', whereArgs: [startStr, endStr]);
-    final purchaseRows = await db.query('purchases', where: 'timestamp >= ? AND timestamp <= ?', whereArgs: [startStr, endStr]);
-    final expenseRows = await db.query('expenses', where: 'timestamp >= ? AND timestamp <= ?', whereArgs: [startStr, endStr]);
-    final writeOffRows = await db.query('creditor_write_offs', where: 'timestamp >= ? AND timestamp <= ?', whereArgs: [startStr, endStr]);
-
-    double revenue = 0;
-    double cogs = 0;
-    final Map<int, _ProductAgg> productAgg = {};
-    final Map<String, double> dailyRevenue = {};
-
-    for (final r in salesRows) {
-      final sale = Sale.fromMap(r);
-      revenue += sale.totalAmount;
-      final dayKey = _dayKey(sale.timestamp);
-      dailyRevenue[dayKey] = (dailyRevenue[dayKey] ?? 0) + sale.totalAmount;
-
-      final lineRows = await db.query('sale_line_items', where: 'sale_id = ?', whereArgs: [sale.id]);
-      for (final l in lineRows) {
-        final itemId = l['item_id'] as int;
-        final qty = l['quantity'] as int;
-        final unitPrice = (l['unit_price_at_sale'] as num).toDouble();
-        final item = await getItemById(itemId);
-        final cost = (item?.costPrice ?? 0) * qty;
-        cogs += cost;
-        final agg = productAgg.putIfAbsent(itemId, () => _ProductAgg(name: item?.name ?? 'Item'));
-        agg.units += qty;
-        agg.revenue += unitPrice * qty;
-      }
+    final range = [start.toIso8601String(), end.toIso8601String()];
+    Future<double> total(String table) async {
+      final r = await db.rawQuery(
+          'SELECT COALESCE(SUM(amount), 0) AS t FROM $table WHERE timestamp >= ? AND timestamp < ?', range);
+      return (r.first['t'] as num).toDouble();
     }
 
-    double purchasesTotal = 0;
-    final Map<String, double> dailyPurchases = {};
-    for (final r in purchaseRows) {
-      final p = Purchase.fromMap(r);
-      purchasesTotal += p.totalAmount;
-      final dayKey = _dayKey(p.timestamp);
-      dailyPurchases[dayKey] = (dailyPurchases[dayKey] ?? 0) + p.totalAmount;
-    }
+    final days = await db.rawQuery('''
+      SELECT substr(timestamp, 1, 10) AS day, SUM(total_amount) AS sold,
+             SUM(CASE WHEN payment_method = 'credit' THEN total_amount ELSE 0 END) AS credit
+      FROM sales WHERE timestamp >= ? AND timestamp < ? GROUP BY day
+    ''', range);
+    final items = await db.rawQuery('''
+      SELECT COALESCE(i.name, 'Item') AS name, SUM(l.quantity) AS quantity,
+             SUM(l.quantity * l.unit_price_at_sale) AS money, COALESCE(i.cost_price, 0) AS cost
+      FROM sale_line_items l
+      JOIN sales s ON s.id = l.sale_id
+      LEFT JOIN items i ON i.id = l.item_id
+      WHERE s.timestamp >= ? AND s.timestamp < ?
+      GROUP BY l.item_id ORDER BY money DESC
+    ''', range);
 
-    double expensesTotal = 0;
-    final Map<String, double> dailyExpenses = {};
-    for (final r in expenseRows) {
-      final e = Expense.fromMap(r);
-      expensesTotal += e.amount;
-      final dayKey = _dayKey(e.timestamp);
-      dailyExpenses[dayKey] = (dailyExpenses[dayKey] ?? 0) + e.amount;
-    }
-
-    double writeOffsTotal = 0;
-    for (final r in writeOffRows) {
-      writeOffsTotal += (r['amount'] as num).toDouble();
-    }
-
-    final profit = revenue - cogs - expensesTotal - writeOffsTotal;
-    final salesCount = salesRows.length;
-    final avgSaleValue = salesCount > 0 ? revenue / salesCount : 0.0;
-
-    String? bestDayKey;
-    double bestDayValue = -1;
-    dailyRevenue.forEach((k, v) {
-      if (v > bestDayValue) {
-        bestDayValue = v;
-        bestDayKey = k;
-      }
-    });
-
-    final products = productAgg.values.toList()..sort((a, b) => b.revenue.compareTo(a.revenue));
-
-    return ChartAggregate(
-      revenue: revenue,
-      purchasesTotal: purchasesTotal,
-      expensesTotal: expensesTotal,
-      writeOffsTotal: writeOffsTotal,
-      profit: profit,
-      salesCount: salesCount,
-      avgSaleValue: avgSaleValue,
-      bestDayValue: bestDayValue < 0 ? 0 : bestDayValue,
-      dailyRevenue: dailyRevenue,
-      dailyPurchases: dailyPurchases,
-      dailyExpenses: dailyExpenses,
-      products: products,
-      totalUnitsSold: products.fold<int>(0, (s, p) => s + p.units),
+    return BusinessSummary(
+      soldByDay: {for (final d in days) DateTime.parse(d['day'] as String): (d['sold'] as num).toDouble()},
+      soldOnCredit: days.fold(0, (t, d) => t + (d['credit'] as num)),
+      items: [
+        for (final i in items)
+          ItemSales(
+            name: i['name'] as String,
+            quantity: i['quantity'] as int,
+            money: (i['money'] as num).toDouble(),
+            costEach: (i['cost'] as num).toDouble(),
+          ),
+      ],
+      expenses: await total('expenses'),
+      forgiven: await total('creditor_write_offs'),
     );
   }
-
-  String _dayKey(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
   // ==================== BUSINESS ====================
 
@@ -1017,52 +963,33 @@ class DatabaseHelper {
   }
 }
 
-class _ProductAgg {
+class ItemSales {
   final String name;
-  int units = 0;
-  double revenue = 0;
-  _ProductAgg({required this.name});
+  final int quantity;
+  final double money;
+  final double costEach;
+  ItemSales({required this.name, required this.quantity, required this.money, required this.costEach});
 }
 
-class ProductPerformance {
-  final String name;
-  final int units;
-  final double revenue;
-  ProductPerformance({required this.name, required this.units, required this.revenue});
-}
+/// The figures behind How's business for one stretch of time.
+class BusinessSummary {
+  final Map<DateTime, double> soldByDay;
+  final double soldOnCredit;
+  final List<ItemSales> items; // most money first
+  final double expenses;
+  final double forgiven;
 
-class ChartAggregate {
-  final double revenue;
-  final double purchasesTotal;
-  final double expensesTotal;
-  final double writeOffsTotal;
-  final double profit;
-  final int salesCount;
-  final double avgSaleValue;
-  final double bestDayValue;
-  final Map<String, double> dailyRevenue;
-  final Map<String, double> dailyPurchases;
-  final Map<String, double> dailyExpenses;
-  final List<_ProductAgg> products;
-  final int totalUnitsSold;
-
-  ChartAggregate({
-    required this.revenue,
-    required this.purchasesTotal,
-    required this.expensesTotal,
-    required this.writeOffsTotal,
-    required this.profit,
-    required this.salesCount,
-    required this.avgSaleValue,
-    required this.bestDayValue,
-    required this.dailyRevenue,
-    required this.dailyPurchases,
-    required this.dailyExpenses,
-    required this.products,
-    required this.totalUnitsSold,
+  BusinessSummary({
+    required this.soldByDay,
+    required this.soldOnCredit,
+    required this.items,
+    required this.expenses,
+    required this.forgiven,
   });
 
-  List<ProductPerformance> get productList => products
-      .map((p) => ProductPerformance(name: p.name, units: p.units, revenue: p.revenue))
-      .toList();
+  double get sold => soldByDay.values.fold(0, (t, v) => t + v);
+  double get cost => items.fold(0, (t, i) => t + i.costEach * i.quantity);
+  double get profit => sold - cost - expenses - forgiven;
+  bool get isEmpty => sold == 0 && expenses == 0 && forgiven == 0;
+  List<String> get itemsWithoutCost => [for (final i in items) if (i.costEach <= 0) i.name];
 }

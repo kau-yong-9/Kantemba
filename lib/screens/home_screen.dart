@@ -4,9 +4,9 @@ import 'package:flutter/services.dart';
 import '../db/database_helper.dart';
 import '../theme.dart';
 import '../widgets/kit.dart';
+import 'business_screen.dart';
 import 'buy_stock_screen.dart';
 import 'cash_book_screen.dart';
-import 'charts_screen.dart';
 import 'expenses_screen.dart';
 import 'my_stock_screen.dart';
 import 'sell_screen.dart';
@@ -54,10 +54,6 @@ class _HomeScreenState extends State<HomeScreen> {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
     _load();
   }
-
-  // Screens not redesigned yet open the old page inside a plain app bar.
-  // Each one is replaced in its own redesign step.
-  Widget _old(String title, Widget body) => Scaffold(appBar: AppBar(title: Text(title)), body: body);
 
   @override
   Widget build(BuildContext context) {
@@ -142,7 +138,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     _linkRow(
                       PhosphorIconsDuotone.chartLineUp,
                       "How's business",
-                      () => _open(_old("How's business", const ChartsBody())),
+                      () => _open(const BusinessScreen()),
                     ),
                   ],
                 ),

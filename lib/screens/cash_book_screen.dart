@@ -421,44 +421,6 @@ class _FilterSheetState extends State<_FilterSheet> {
   late _Period _period = widget.period;
   late String _type = widget.type;
 
-  Widget _choice(String label, bool selected, VoidCallback onTap) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      onTap: onTap,
-      excludeSemantics: true,
-      child: Material(
-        color: selected ? KColors.header : KColors.tile,
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 48),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (selected) ...[
-                  const KIcon(PhosphorIconsBold.check, color: KColors.headerText, size: 16),
-                  const SizedBox(width: 6),
-                ],
-                Text(
-                  label,
-                  style: KText.body.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: selected ? KColors.headerText : KColors.ink,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return SafeArea(
@@ -477,7 +439,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                 runSpacing: 8,
                 children: [
                   for (final p in _Period.values)
-                    _choice(_periodLabels[p]!, p == _period, () => setState(() => _period = p)),
+                    KChoice(label: _periodLabels[p]!, selected: p == _period, onTap: () => setState(() => _period = p)),
                 ],
               ),
               const SizedBox(height: 20),
@@ -487,7 +449,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                 runSpacing: 8,
                 children: [
                   for (final t in _typeLabels.entries)
-                    _choice(t.value, t.key == _type, () => setState(() => _type = t.key)),
+                    KChoice(label: t.value, selected: t.key == _type, onTap: () => setState(() => _type = t.key)),
                 ],
               ),
               const SizedBox(height: 24),

@@ -102,7 +102,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
               },
             )
           else if (_permState == _PermState.checking)
-            const Center(child: CircularProgressIndicator(color: KColors.greenBright))
+            const Center(child: CircularProgressIndicator(color: KColors.icon))
           else
             _permissionDeniedView(),
 
@@ -114,7 +114,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
                 width: MediaQuery.of(context).size.width * 0.85,
                 height: 220,
                 decoration: BoxDecoration(
-                  border: Border.all(color: KColors.greenBright, width: 3),
+                  border: Border.all(color: KColors.icon, width: 3),
                   borderRadius: BorderRadius.circular(16),
                 ),
               ),
@@ -220,7 +220,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
             ),
             const SizedBox(height: 10),
             ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: KColors.greenBright),
+              style: ElevatedButton.styleFrom(backgroundColor: KColors.icon),
               onPressed: () {
                 AppLog.add('SCAN', 'Retry tapped');
                 // Same reasoning as _requestPermission: swap in a fresh
@@ -297,7 +297,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
             ),
             const SizedBox(height: 20),
             ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: KColors.greenBright),
+              style: ElevatedButton.styleFrom(backgroundColor: KColors.icon),
               onPressed: _permState == _PermState.permanentlyDenied ? openAppSettings : _requestPermission,
               child: Text(
                 _permState == _PermState.permanentlyDenied ? 'Open Settings' : 'Allow camera access',

@@ -29,20 +29,6 @@ class KColors {
   // Money semantics.
   static const moneyIn = Color(0xFF2F7D3A);
   static const moneyOut = Color(0xFFC0392B);
-
-  // ---- Legacy names -------------------------------------------------------
-  // The old dark-theme screens still use these until each one is replaced
-  // in the redesign steps. They now point at the new light palette so those
-  // screens stay readable in the meantime. Do not use them in new code.
-  static const bg = background;
-  static const card = surface;
-  static const rowAlt = background;
-  static const green = moneyIn;
-  static const greenBright = icon;
-  static const red = moneyOut;
-  static const blue = Color(0xFF2A6BB0);
-  static const textPrimary = ink;
-  static const textSecondary = muted;
 }
 
 /// The app's only font family, bundled from assets/fonts (works offline).

@@ -143,7 +143,7 @@ Dashboard (home)
 
 ## 7. Design system
 
-> **Redesign in progress (Dec 2026).** The app is moving to a light "Market green and gold" look with big, plain-language task tiles for traders who are not tech-savvy. Built step by step: 1) theme, font, icons ✅ · 2) Home + Sell ✅ · 3) Buy stock + Expenses ✅ · 4) Who owes me ✅ · 5) Money in and out ✅ · 6) My stock ✅ · 7) First-time setup + Settings ✅ · 8) How's business. The interaction patterns further below describe the *old* screens and are replaced as each step lands.
+> **Redesign finished (Dec 2026).** The app moved to a light "Market green and gold" look with big, plain-language task tiles for traders who are not tech-savvy. It was built step by step: 1) theme, font, icons ✅ · 2) Home + Sell ✅ · 3) Buy stock + Expenses ✅ · 4) Who owes me ✅ · 5) Money in and out ✅ · 6) My stock ✅ · 7) First-time setup + Settings ✅ · 8) How's business ✅. The interaction patterns below describe the new screens; sections 4, 5 and 10 still use some of the old screen names.
 
 **Color tokens** (`lib/theme.dart` → `KColors`)
 | Token | Hex | Use |
@@ -182,7 +182,6 @@ The old dark-theme names (`bg`, `card`, `green`, `greenBright`, `red`, `blue`, `
 - A **"N items running low"** banner (white, gold border) appears only when something is at or below its low-stock level; tapping it opens My stock.
 - Task tiles: **Sell** is the largest and the only gold one ("Someone is buying"), then **Buy stock**, **Expenses**, **Who owes me** (shows "K… owed" when anyone owes), **My stock**. Below them two plain rows: **Money in and out** and **How's business**.
 - Pull down to refresh; Home also refreshes whenever you come back to it.
-- Until its own step lands, How's business opens the old screen inside a plain app bar.
 
 **Interaction pattern (Sell)** — one screen, four steps, replaces New Sale and the separate New Credit Sale screen (removed in step 4 — Pay later is now the only way to give credit):
 1. **"What are they buying?"** — big tiles of the usual items (most-sold first by `usage_count`, then the rest by name, up to 12). Each tap adds one; a count badge and green outline show what is in the basket, and a minus button takes one off. "Find another item" searches by name or barcode; the barcode icon opens the scanner; an unknown barcode or a name that finds nothing offers **Add a new item** (same new-item sheet as before), which also adds it to the basket. The basket line ("3 things in the basket · See all") and the gold **Next · K75** button are pinned at the bottom so the tiles never move while someone taps quickly. See all opens a sheet with + / − per line.
@@ -231,16 +230,14 @@ The old dark-theme names (`bg`, `card`, `green`, `greenBright`, `red`, `blue`, `
 - Items can't be deleted yet: past sales point at them.
 - "Saved … Undo" messages (Buy stock, Expenses, Who owes me) set `persist: false`: current Flutter otherwise keeps a message with a button on screen for good.
 
-**Interaction pattern (Charts)**:
-- Top bar is minimal — back chevron, "Charts" title with a trending-up icon in bright green, no clutter — since the screen's own headline number is the focal point, not the chrome.
-- A single **headline metric** sits at the top (Revenue by default, or the selected type) labeled with the active period, e.g. "Revenue · This Month." For the "All" type view it shows a period-over-period **delta** (▲/▼ percentage vs. the immediately preceding period of equal length) in green or red — omitted for single-type views (Sales/Purchases/Expenses) where a direct comparison figure isn't the headline's job.
-- **Period tabs** (Today / This Week / This Month / This Year / All time) are a horizontally scrollable pill row, consistent with the tab pattern used elsewhere in the app rather than a dropdown — Charts is a browsing screen, so period switching should be one tap, not two.
-- The **trend chart** is a smooth area chart with a color-matched gradient fill (fading to transparent) rather than a hard-edged bar chart — reinforces the "flowing ledger" feel established in Cash Book. Y-axis is minimal (no axis line, small muted tick labels); X-axis is unlabeled except for three date markers (start / mid / end) below the chart, keeping the plot area uncluttered on a small screen. Dense periods (e.g. "All time" across a year of daily data) are downsampled for legibility rather than rendering every point.
-- **Stat callouts** — Best Day, Profit, Avg Sale Value — sit directly beneath the chart as three equal-width columns, giving an at-a-glance read before the person even scrolls to the breakdowns. Profit renders in red if negative for the period, otherwise in standard text-primary (not green) — matches the app's existing pattern of only using green for explicit "good/sales" semantics, not every positive number.
-- **Type filter** is a segmented control (All / Sales / Purchases / Expenses) with the same color-coded dots used in the Cash Book filter — green/blue/red — reusing that semantic mapping rather than introducing a new one. Switching type re-colors the chart's line/fill and re-scopes the headline metric and trend data to that type only.
-- **Product performance** is a 2×2 stat grid (Items sold, Transactions, Top product, Profit margin) followed by a **full ranked list "By revenue"** — same card + zebra-row treatment as Cash Book and Outgoings — so product-level detail is available without a separate screen.
-- All monetary values use the same `K` + tabular-nums formatting as the rest of the app, so figures line up and read consistently between Charts, Cash Book, and Outgoings.
-- *Note: Charts is derived from Sale/SaleLineItem/Purchase/Expense records, plus `CreditorWriteOff` for Profit only (Profit = Revenue − Cost of goods − Expenses − Write-offs) — credit sales already count as Revenue via their underlying `Sale` record, so write-offs are the one additional input Profit needs to stay accurate when a debt goes bad.*
+**Interaction pattern (How's business)** — replaces Charts (step 8). No schema change.
+- **When**: Today · This week (last 7 days, the start) · This month (from the 1st) · This year · All time — the same meanings as Money in and out. (Old Charts used the last 30 / 365 days.)
+- **"You made K…"** in green, or **"You lost K…"** in red, then how it is worked out: You sold (and how much of it was Pay later) − What those things cost you − Expenses − Debts you forgave. Stock bought but not yet sold is not a cost here; it shows in Money in and out.
+- **No cost warning**: when something sold has no cost, a card says the real profit is lower and opens My stock.
+- **Sales each day** (each month for a year, each year for a long history): plain bars, tap one for its amount, with the best one named, and one comparison sentence, "K200 more than the 7 days before". The comparison stops at the same hour of the earlier period, so a half-finished month is never compared with a full one.
+- **What sells best**: top 5 by money with how many were sold, then "Show all".
+- Known limit: a sale doesn't record what the item cost that day, so profit uses today's cost. When a cost changes, past profit moves with it. Fixing that needs a new column (a schema change).
+- Dropped as not useful to a small shop: profit margin %, average sale value, the sales/purchases/expenses switch.
 
 **Interaction pattern (First-time setup)** — step 7, shown once on a new phone:
 - **"Welcome to Kantemba"**: "What is your shop called?" (needed) and "What is your name?" (can be empty) → **Next**, or **Skip for now** (the shop stays "My Shop").
