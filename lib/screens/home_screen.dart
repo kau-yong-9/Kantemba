@@ -9,8 +9,8 @@ import 'cash_book_screen.dart';
 import 'charts_screen.dart';
 import 'expenses_screen.dart';
 import 'my_stock_screen.dart';
-import 'profile_screen.dart';
 import 'sell_screen.dart';
+import 'settings_screen.dart';
 import 'who_owes_me_screen.dart';
 
 /// Home: the shop's name, what was sold today, and one big tile per job.
@@ -45,7 +45,8 @@ class _HomeScreenState extends State<HomeScreen> {
       _shopName = business.businessName;
       _soldToday = sold;
       _owed = owed;
-      _lowCount = low.length;
+      // Settings can turn the banner off.
+      _lowCount = business.notifyLowStock ? low.length : 0;
     });
   }
 
@@ -177,7 +178,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     tooltip: 'Settings',
                     iconSize: 28,
                     icon: const KIcon(PhosphorIconsDuotone.gear, color: KColors.headerText, size: 28),
-                    onPressed: () => _open(const ProfileScreen()),
+                    onPressed: () => _open(const SettingsScreen()),
                   ),
                 ],
               ),

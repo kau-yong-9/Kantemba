@@ -17,6 +17,10 @@ class Business {
     this.notifyLowStock = true,
   }) : createdAt = createdAt ?? DateTime.now();
 
+  /// Still the untouched row a new database starts with. Setup always
+  /// writes the owner's name (or leaves it empty), so this is true only once.
+  bool get needsSetup => businessName == 'My Shop' && ownerName == 'Owner';
+
   Business copyWith({
     String? businessName,
     String? ownerName,

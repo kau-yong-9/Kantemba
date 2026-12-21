@@ -186,6 +186,50 @@ class KSectionLabel extends StatelessWidget {
       );
 }
 
+/// A question with a text box under it. The question stays readable while
+/// typing and is what a screen reader says for the box.
+class KField extends StatelessWidget {
+  final String label;
+  final TextEditingController controller;
+  final String? hint;
+  final String? error;
+  final TextInputType? keyboardType;
+  final TextCapitalization capitalization;
+  final ValueChanged<String>? onChanged;
+  const KField({
+    super.key,
+    required this.label,
+    required this.controller,
+    this.hint,
+    this.error,
+    this.keyboardType,
+    this.capitalization = TextCapitalization.none,
+    this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ExcludeSemantics(child: Text(label, style: KText.tile.copyWith(fontSize: 17))),
+        const SizedBox(height: 8),
+        Semantics(
+          label: label,
+          child: TextField(
+            controller: controller,
+            keyboardType: keyboardType,
+            textCapitalization: capitalization,
+            style: KText.body.copyWith(fontSize: 18),
+            onChanged: onChanged,
+            decoration: InputDecoration(helperText: hint, errorText: error, errorMaxLines: 3),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// Round count shown on a tile, e.g. how many of an item are in the basket.
 class KCountBadge extends StatelessWidget {
   final int count;

@@ -32,25 +32,6 @@ class CashBookEntry {
   });
 }
 
-/// A single row for the Dashboard / Profile "Recent Activity" feeds.
-class ActivityEntry {
-  final DateTime timestamp;
-  final String type; // sale | purchase | expense | creditor_payment
-  final String label;
-  final String detail;
-  final double amount;
-  final bool isOutflow;
-
-  ActivityEntry({
-    required this.timestamp,
-    required this.type,
-    required this.label,
-    required this.detail,
-    required this.amount,
-    this.isOutflow = false,
-  });
-}
-
 /// A purchase plus a short "what was bought" line, for the Buy stock list.
 class PurchaseSummary {
   final Purchase purchase;
@@ -899,84 +880,6 @@ class DatabaseHelper {
       [start.toIso8601String()],
     );
     return (result.first['total'] as num).toDouble();
-  }
-
-  Future<double> getAllTimeSalesTotal() async {
-    final db = await database;
-    final result = await db.rawQuery('SELECT COALESCE(SUM(total_amount), 0) as total FROM sales');
-    return (result.first['total'] as num).toDouble();
-  }
-
-  Future<int> getItemsTrackedCount() async {
-    final db = await database;
-    final result = await db.rawQuery('SELECT COUNT(*) as c FROM items');
-    return result.first['c'] as int;
-  }
-
-  Future<List<ActivityEntry>> getRecentActivity({int limit = 5}) async {
-    final db = await database;
-    final entries = <ActivityEntry>[];
-
-    final saleRows = await db.query('sales', orderBy: 'timestamp DESC', limit: limit);
-    for (final r in saleRows) {
-      final sale = Sale.fromMap(r);
-      final lineRows = await db.query('sale_line_items', where: 'sale_id = ?', whereArgs: [sale.id]);
-      final parts = <String>[];
-      for (final l in lineRows) {
-        final item = await getItemById(l['item_id'] as int);
-        final qty = l['quantity'] as int;
-        parts.add(qty > 1 ? '${qty}x ${item?.name ?? 'item'}' : (item?.name ?? 'item'));
-      }
-      entries.add(ActivityEntry(
-        timestamp: sale.timestamp,
-        type: sale.isCredit ? 'credit_sale' : 'sale',
-        label: sale.isCredit ? 'Credit sale' : '${paymentMethodLabel(sale.paymentMethod)} sale',
-        detail: parts.isEmpty ? 'No items' : parts.join(', '),
-        amount: sale.totalAmount,
-      ));
-    }
-
-    final purchaseRows = await db.query('purchases', orderBy: 'timestamp DESC', limit: limit);
-    for (final r in purchaseRows) {
-      final p = Purchase.fromMap(r);
-      entries.add(ActivityEntry(
-        timestamp: p.timestamp,
-        type: 'purchase',
-        label: 'Restock',
-        detail: p.supplier ?? 'Purchase',
-        amount: p.totalAmount,
-        isOutflow: true,
-      ));
-    }
-
-    final expenseRows = await db.query('expenses', orderBy: 'timestamp DESC', limit: limit);
-    for (final r in expenseRows) {
-      final e = Expense.fromMap(r);
-      entries.add(ActivityEntry(
-        timestamp: e.timestamp,
-        type: 'expense',
-        label: expenseCategoryLabel(e.category),
-        detail: 'Expense',
-        amount: e.amount,
-        isOutflow: true,
-      ));
-    }
-
-    final paymentRows = await db.query('creditor_payments', orderBy: 'timestamp DESC', limit: limit);
-    for (final r in paymentRows) {
-      final p = CreditorPayment.fromMap(r);
-      final creditor = await getCreditorById(p.creditorId);
-      entries.add(ActivityEntry(
-        timestamp: p.timestamp,
-        type: 'creditor_payment',
-        label: 'Payment received',
-        detail: creditor?.name ?? 'Creditor',
-        amount: p.amount,
-      ));
-    }
-
-    entries.sort((a, b) => b.timestamp.compareTo(a.timestamp));
-    return entries.take(limit).toList();
   }
 
   // ==================== CHARTS ====================

@@ -143,7 +143,7 @@ Dashboard (home)
 
 ## 7. Design system
 
-> **Redesign in progress (Dec 2026).** The app is moving to a light "Market green and gold" look with big, plain-language task tiles for traders who are not tech-savvy. Built step by step: 1) theme, font, icons ✅ · 2) Home + Sell ✅ · 3) Buy stock + Expenses ✅ · 4) Who owes me ✅ · 5) Money in and out ✅ · 6) My stock ✅ · 7) First-time setup · 8) How's business. The interaction patterns further below describe the *old* screens and are replaced as each step lands.
+> **Redesign in progress (Dec 2026).** The app is moving to a light "Market green and gold" look with big, plain-language task tiles for traders who are not tech-savvy. Built step by step: 1) theme, font, icons ✅ · 2) Home + Sell ✅ · 3) Buy stock + Expenses ✅ · 4) Who owes me ✅ · 5) Money in and out ✅ · 6) My stock ✅ · 7) First-time setup + Settings ✅ · 8) How's business. The interaction patterns further below describe the *old* screens and are replaced as each step lands.
 
 **Color tokens** (`lib/theme.dart` → `KColors`)
 | Token | Hex | Use |
@@ -242,11 +242,16 @@ The old dark-theme names (`bg`, `card`, `green`, `greenBright`, `red`, `blue`, `
 - All monetary values use the same `K` + tabular-nums formatting as the rest of the app, so figures line up and read consistently between Charts, Cash Book, and Outgoings.
 - *Note: Charts is derived from Sale/SaleLineItem/Purchase/Expense records, plus `CreditorWriteOff` for Profit only (Profit = Revenue − Cost of goods − Expenses − Write-offs) — credit sales already count as Revenue via their underlying `Sale` record, so write-offs are the one additional input Profit needs to stay accurate when a debt goes bad.*
 
-**Interaction pattern (Profile / Settings)**:
-- **Profile** is the business's all-time snapshot, distinct from Dashboard's "today" focus. Identity block up top: logo placeholder, business name, owner name as subtitle, "Business since [created_at]." A single **Edit business info** button opens a bottom sheet (name, owner, phone) with Cancel/Save — no inline editing on the screen itself.
-- **Stats row** (horizontally scrollable cards): Total Sales (all-time revenue), Items Tracked (inventory count), Outstanding Credit (red, sum of open/partial creditor balances) — "View All" links to Charts.
-- **Recent Activity** is a condensed 5-row feed reusing the same color-coded type icons as the rest of the app (green = Sale, blue = Purchase, red = Expense, bright green = Creditor Payment) — "View All" links to Cash Book.
-- **Settings** is reached via the gear icon on Profile's top bar. Grouped into: **Business** (read-only summary of name/owner), **Inventory** (low-stock threshold default, a stepper applied to newly created items), **Notifications** (low-stock alert toggle), **Data** (export/backup, and reset-all-data behind a destructive confirm sheet that explains exactly what's deleted and recommends backing up first), **About** (currency and language shown as fixed/non-editable — ZMW and English are locked for v1 per section 3 — plus app version).
+**Interaction pattern (First-time setup)** — step 7, shown once on a new phone:
+- **"Welcome to Kantemba"**: "What is your shop called?" (needed) and "What is your name?" (can be empty) → **Next**, or **Skip for now** (the shop stays "My Shop").
+- **Add the things you sell**: "Type an item" or "Scan a barcode" (the usual New item sheet); what's added is listed underneath. The gold button says **Do this later** until something is added, then **Open my shop**. Skipped for anyone who already has items (updating from the older app).
+- No schema change: setup shows only while the shop still has the untouched starting values ("My Shop" / "Owner"). The name is saved on Next, so closing the app half-way never asks again. If the check fails, Home opens.
+
+**Interaction pattern (Settings)** — the gear on Home opens it directly; the old Profile screen is gone (its all-time figures are in How's business, its recent list in Money in and out).
+- **Your shop**: one row with the shop name, owner and phone; tap to change all three.
+- **Running low**: "Warn me at 5" (− / +), used for new items; and a switch, "Tell me on the first screen", that shows or hides the running-low banner on Home (before, this switch did nothing).
+- **Start again**: **Delete everything** asks first and says it can't be undone. The shop name and settings stay.
+- Removed: "Export / backup" only said "coming soon" — it comes back when a real backup is built (section 11 still has the format question). The fixed currency and language rows are gone too.
 
 ## 8. Tech stack
 
