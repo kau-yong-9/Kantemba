@@ -70,7 +70,7 @@ class DatabaseHelper {
     final path = join(await getDatabasesPath(), 'kantemba.db');
     return openDatabase(
       path,
-      version: 2,
+      version: 3,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
@@ -79,10 +79,19 @@ class DatabaseHelper {
   /// v1 → v2: purchases and expenses remember whether the money came from
   /// the shop's cash or from mobile money. Existing rows become 'cash' (the
   /// old app only ever paid from the drawer), so no data is lost.
+  ///
+  /// v2 → v3: each sold item remembers what it cost that day, so past profit
+  /// doesn't move when a cost changes. Old sales get today's cost, the best
+  /// known; NULL means the item had no cost yet.
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
     if (oldVersion < 2) {
       await db.execute("ALTER TABLE purchases ADD COLUMN payment_method TEXT NOT NULL DEFAULT 'cash'");
       await db.execute("ALTER TABLE expenses ADD COLUMN payment_method TEXT NOT NULL DEFAULT 'cash'");
+    }
+    if (oldVersion < 3) {
+      await db.execute('ALTER TABLE sale_line_items ADD COLUMN unit_cost_at_sale REAL');
+      await db.execute('UPDATE sale_line_items SET unit_cost_at_sale = '
+          '(SELECT NULLIF(cost_price, 0) FROM items WHERE items.id = sale_line_items.item_id)');
     }
   }
 
@@ -119,7 +128,8 @@ class DatabaseHelper {
         sale_id INTEGER NOT NULL,
         item_id INTEGER NOT NULL,
         quantity INTEGER NOT NULL,
-        unit_price_at_sale REAL NOT NULL
+        unit_price_at_sale REAL NOT NULL,
+        unit_cost_at_sale REAL
       )
     ''');
 
@@ -322,12 +332,11 @@ class DatabaseHelper {
       });
 
       for (final line in lines) {
-        await txn.insert('sale_line_items', {
-          'sale_id': saleId,
-          'item_id': line.itemId,
-          'quantity': line.quantity,
-          'unit_price_at_sale': line.unitPriceAtSale,
-        });
+        await txn.rawInsert(
+          'INSERT INTO sale_line_items (sale_id, item_id, quantity, unit_price_at_sale, unit_cost_at_sale) '
+          'VALUES (?, ?, ?, ?, (SELECT NULLIF(cost_price, 0) FROM items WHERE id = ?))',
+          [saleId, line.itemId, line.quantity, line.unitPriceAtSale, line.itemId],
+        );
         await txn.rawUpdate(
           'UPDATE items SET stock_qty = stock_qty - ?, usage_count = usage_count + 1 WHERE id = ?',
           [line.quantity, line.itemId],
@@ -885,8 +894,8 @@ class DatabaseHelper {
   // ==================== HOW'S BUSINESS ====================
 
   /// Sales, costs and profit from [start] up to (not including) [end].
-  /// Pay-later sales count as sold on the day; the cost of an item is what
-  /// it costs now, because a sale doesn't record its cost.
+  /// Pay-later sales count as sold on the day. An item costs what it cost
+  /// when it was sold; if it had no cost then, what it costs now.
   Future<BusinessSummary> getBusinessSummary(DateTime start, DateTime end) async {
     final db = await database;
     final range = [start.toIso8601String(), end.toIso8601String()];
@@ -903,7 +912,9 @@ class DatabaseHelper {
     ''', range);
     final items = await db.rawQuery('''
       SELECT COALESCE(i.name, 'Item') AS name, SUM(l.quantity) AS quantity,
-             SUM(l.quantity * l.unit_price_at_sale) AS money, COALESCE(i.cost_price, 0) AS cost
+             SUM(l.quantity * l.unit_price_at_sale) AS money,
+             SUM(l.quantity * COALESCE(l.unit_cost_at_sale, i.cost_price, 0)) AS cost,
+             MAX(COALESCE(l.unit_cost_at_sale, i.cost_price, 0) <= 0) AS no_cost
       FROM sale_line_items l
       JOIN sales s ON s.id = l.sale_id
       LEFT JOIN items i ON i.id = l.item_id
@@ -920,7 +931,8 @@ class DatabaseHelper {
             name: i['name'] as String,
             quantity: i['quantity'] as int,
             money: (i['money'] as num).toDouble(),
-            costEach: (i['cost'] as num).toDouble(),
+            cost: (i['cost'] as num).toDouble(),
+            missingCost: i['no_cost'] == 1,
           ),
       ],
       expenses: await total('expenses'),
@@ -967,8 +979,15 @@ class ItemSales {
   final String name;
   final int quantity;
   final double money;
-  final double costEach;
-  ItemSales({required this.name, required this.quantity, required this.money, required this.costEach});
+  final double cost;
+  final bool missingCost; // some were sold with no cost known
+  ItemSales({
+    required this.name,
+    required this.quantity,
+    required this.money,
+    required this.cost,
+    required this.missingCost,
+  });
 }
 
 /// The figures behind How's business for one stretch of time.
@@ -988,8 +1007,8 @@ class BusinessSummary {
   });
 
   double get sold => soldByDay.values.fold(0, (t, v) => t + v);
-  double get cost => items.fold(0, (t, i) => t + i.costEach * i.quantity);
+  double get cost => items.fold(0, (t, i) => t + i.cost);
   double get profit => sold - cost - expenses - forgiven;
   bool get isEmpty => sold == 0 && expenses == 0 && forgiven == 0;
-  List<String> get itemsWithoutCost => [for (final i in items) if (i.costEach <= 0) i.name];
+  List<String> get itemsWithoutCost => [for (final i in items) if (i.missingCost) i.name];
 }

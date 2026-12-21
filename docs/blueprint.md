@@ -108,7 +108,9 @@ Dashboard (home)
 *A credit sale is a normal `Sale` (payment_method: `credit`, `creditor_id` set) — it reuses the same `SaleLineItem` rows, so stock reduces and revenue books to Charts exactly like a cash sale, and it surfaces in Recent Transactions the same way. The only thing that changes is the Cash Book, which excludes any `Sale` with `payment_method: credit` since no cash or cash-equivalent moved.*
 
 **SaleLineItem**
-`id, sale_id, item_id, quantity, unit_price_at_sale`
+`id, sale_id, item_id, quantity, unit_price_at_sale, unit_cost_at_sale`
+
+*`unit_cost_at_sale` arrived with database version 3. Every sale saves the item's cost of that day; sales made before the update got the cost at the time of updating. Empty means the item had no cost yet.*
 
 **Purchase**
 `id, timestamp, total_amount, supplier (nullable), payment_method [cash|mobile_money]`
@@ -236,7 +238,7 @@ The old dark-theme names (`bg`, `card`, `green`, `greenBright`, `red`, `blue`, `
 - **No cost warning**: when something sold has no cost, a card says the real profit is lower and opens My stock.
 - **Sales each day** (each month for a year, each year for a long history): plain bars, tap one for its amount, with the best one named, and one comparison sentence, "K200 more than the 7 days before". The comparison stops at the same hour of the earlier period, so a half-finished month is never compared with a full one.
 - **What sells best**: top 5 by money with how many were sold, then "Show all".
-- Known limit: a sale doesn't record what the item cost that day, so profit uses today's cost. When a cost changes, past profit moves with it. Fixing that needs a new column (a schema change).
+- **Cost of what was sold** is the cost saved with each sale (database version 3), so past profit doesn't move when a cost changes. If the item had no cost when it was sold, its cost now is used, so adding a missing cost also corrects earlier sales.
 - Dropped as not useful to a small shop: profit margin %, average sale value, the sales/purchases/expenses switch.
 
 **Interaction pattern (First-time setup)** — step 7, shown once on a new phone:
